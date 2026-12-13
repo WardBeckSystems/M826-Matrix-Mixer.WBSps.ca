@@ -27,6 +27,7 @@ pub const MAX_DB: f64 = 10.0;
 /// The length of every gain ramp and delay cross-fade, samples (10 ms). Why: no click on a change.
 pub const RAMP: usize = 480;
 /// The ring of each input channel, samples (a power of two over 1 s + a block). Why: the longest DELAY reads it.
+/// Kept as f32 (the flows' own sample type): 256 kB a channel, 8 MB for sixteen stereo inputs.
 const RING: usize = 1 << 16;
 
 /// One crosspoint as set: ON, LEVEL (dB), DELAY (ms).
@@ -68,7 +69,7 @@ struct Live {
 pub struct Matrix {
     pub xp: [[Xp; OUTS]; INS],
     live: Vec<Live>,
-    rings: Vec<Vec<Vec<f64>>>,
+    rings: Vec<Vec<Vec<f32>>>,
     w: usize,
 }
 
@@ -117,7 +118,7 @@ impl Matrix {
             }
             for (ring, ch) in self.rings[i].iter_mut().zip(x) {
                 for t in 0..n {
-                    ring[(self.w + t) & mask] = ch.get(t).copied().unwrap_or(0.0);
+                    ring[(self.w + t) & mask] = ch.get(t).copied().unwrap_or(0.0) as f32;
                 }
             }
         }
@@ -164,9 +165,9 @@ impl Matrix {
                         lv.x_left -= 1;
                     }
                     let at = self.w + t + RING;
-                    let read = |ch: &Vec<f64>| {
-                        let new = ch[(at - lv.d) & mask];
-                        if a > 0.0 { a * ch[(at - lv.d_old) & mask] + (1.0 - a) * new } else { new }
+                    let read = |ch: &Vec<f32>| {
+                        let new = f64::from(ch[(at - lv.d) & mask]);
+                        if a > 0.0 { a * f64::from(ch[(at - lv.d_old) & mask]) + (1.0 - a) * new } else { new }
                     };
                     if ci >= co {
                         for (k, ch) in ring.iter().enumerate() {
@@ -254,7 +255,7 @@ mod tests {
         assert!(worst <= natural + 2.0 / RAMP as f64, "worst step {worst}");
         // after the fade: exactly the input 7.3 ms (350 samples) late
         let late = |t: usize| sine(0, 4800 + t - 350);
-        assert!((o[0][0][1000] - late(1000)).abs() < 1e-12);
+        assert!((o[0][0][1000] - late(1000)).abs() < 1e-6, "the f32 ring: to its precision");
     }
 
     #[test]
@@ -286,6 +287,6 @@ mod tests {
         ins[1] = vec![vec![0.3; 8]];
         let o = m.process(&ins, &oc, 8);
         assert_eq!(o[0][0][3], 0.75);
-        assert_eq!((o[1][0][3], o[1][1][3]), (0.3, 0.3));
+        assert!((o[1][0][3] - 0.3).abs() < 1e-7 && (o[1][1][3] - 0.3).abs() < 1e-7, "a mono input feeds both sides");
     }
 }
