@@ -67,7 +67,7 @@ function outputsHtml(from: number): string {
     const live = matrix.m.xp.some((row, i) => row[o.n - 1]?.on && matrix.m.inputs[i]?.flow);
     return `<div class="wbs-mod-grp mtx-out" data-title="OUT ${o.n}">
       <span class="mtx-screen" data-mtx-name="${o.n}" role="button" tabindex="0" title="${esc(`${o.name}: the flow ${o.flow}; click to type a name`)}">${dotName(o.name, COLS, '', 'yellow')}</span>
-      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${o.n}" role="button" tabindex="0" title="${esc(`${o.channels} channels: click to pick`)}">${dotName(`${o.channels} CH`, 5, '', live ? 'green' : 'red')}</span>${bar(`o${o.n}`)}</div>
+      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${o.n}" role="button" tabindex="0" title="${esc(`${o.channels} channels: click to pick`)}">${dotName(`${o.channels} CH`, COLS, '', live ? 'green' : 'red')}</span>${bar(`o${o.n}`)}</div>
     </div>`;
   }).join('');
   return `<section class="wbs-mod mtx-mod mtx-io${idle()}" aria-label="M826 outputs ${from}-${from + 3}">${top}${lines}
@@ -90,10 +90,10 @@ function gridHtml(sel: [number, number]): string {
     return `<button type="button" class="mtx-xp${x.on ? ' lit' : ''}${i + 1 === si && o + 1 === so ? ' sel' : ''}${x.ms > 0 ? ' late' : ''}" data-mtx-xp="${i + 1},${o + 1}" aria-pressed="${x.on}" title="${esc(t)}"></button>`;
   }).join('')}`).join('');
   const x = matrix.m.xp[si - 1]![so - 1]!;
-  return `<section class="wbs-mod mtx-mod mtx-grid-mod${idle()}" aria-label="M826 Matrix Mixer">${top}
+  return `<section class="wbs-mod mtx-mod mtx-grid-mod${idle()}" data-rack-units="4" style="--rack-units:4" aria-label="M826 Matrix Mixer">${top}
     <div class="mtx-grid" role="grid" aria-label="crosspoints, inputs down, outputs across">${head}${rows}</div>
     <div class="mtx-sel">
-      <div class="wbs-mod-grp" data-title="CROSSPOINT">${dotName(`${si}›${so}`, 5, '', x.on ? 'green' : 'red')}
+      <div class="wbs-mod-grp" data-title="CROSSPOINT">${dotName(`${si}>${so}`, COLS, '', x.on ? 'green' : 'red')}
         <button type="button" class="wbs-key${x.on ? ' active' : ''}" data-mtx-on aria-pressed="${x.on}" title="ON: the input in the output">ON</button></div>
       <div class="wbs-mod-grp" data-title="LEVEL"><span class="mtx-screen" data-mtx-type="level" role="button" tabindex="0" title="click to type the level, dB">${dotName(lvl(x.db), COLS)}</span>${knob('level', x.db, OFF_DB, MAX_DB, 0.5, 'LEVEL')}</div>
       <div class="wbs-mod-grp" data-title="DELAY"><span class="mtx-screen" data-mtx-type="delay" role="button" tabindex="0" title="click to type the delay, ms">${dotName(`${x.ms.toFixed(1)} MS`, COLS)}</span>${knob('delay', x.ms, 0, MAX_MS, 0.5, 'DELAY')}</div>
@@ -192,7 +192,7 @@ export class MatrixView {
     const ty = at('[data-mtx-type]');
     if (ty) {
       const lv = ty.dataset.mtxType === 'level';
-      openDotKeyboard({ title: `${this.sel[0]}›${this.sel[1]} ${lv ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: lv ? String(x.db) : String(x.ms), max: 7, done: (v) => {
+      openDotKeyboard({ title: `${this.sel[0]}>${this.sel[1]} ${lv ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: lv ? String(x.db) : String(x.ms), max: 7, done: (v) => {
         const n = v.trim() === 'OFF' ? OFF_DB : parseFloat(v);
         if (!Number.isFinite(n)) return;
         this.setSel(lv ? { db: Math.max(OFF_DB, Math.min(MAX_DB, n)) } : { ms: Math.max(0, Math.min(MAX_MS, n)) });

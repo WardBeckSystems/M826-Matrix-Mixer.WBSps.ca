@@ -2,12 +2,11 @@
 /* The MATRIX rack (Matrix-Mixer.WBSps.ca/web/index.ts): the M826, inputs | grid (four units) | outputs.
    Why a separate file: the face's layout only. Materials and ink come from the theme tokens (views follow theme). */
 .mtx-mod { gap: 4px; }
-/* the grid module is four units of the rack of ten */
-.mtx-bay .mtx-grid-mod { --wbs-mod-w: 600px; --wbs-mod-max: 960px; flex-grow: 4; }
 .mtx-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px; align-items: center; }
 .mtx-io .mtx-line { grid-template-columns: 1.4em minmax(0, 1fr); grid-template-rows: auto 4px; row-gap: 1px; margin-bottom: 2px; }
 .mtx-io .mtx-line .mtx-bar { grid-column: 2; }
-.mtx-out .mtx-line { grid-template-columns: auto minmax(0, 1fr); margin-top: 3px; }
+.mtx-out .mtx-line { grid-template-columns: minmax(0, 1fr); row-gap: 2px; margin-top: 3px; }
+.mtx-out .mtx-bar { height: 4px; }
 .mtx-num, .mtx-silk, .mtx-lbl { font: 800 0.55rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.03em; color: var(--wbs-ink, #e6eaee); text-align: center; }
 .mtx-screen { display: block; cursor: pointer; min-width: 0; }
 .mtx-screen:is(:hover, :focus-visible) { outline: 1px solid rgba(255, 59, 47, 0.55); outline-offset: 1px; }
@@ -26,7 +25,7 @@
 /* the selected crosspoint glows (if it glows it goes) */
 .mtx-xp.sel { outline: 2px solid #ff3b2f; outline-offset: 0; }
 .mtx-xp:disabled, .ir-idle .mtx-xp { cursor: default; }
-.mtx-sel { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; align-items: start; flex: none; }
+.mtx-sel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px; align-items: start; flex: none; }
 .mtx-sel .wbs-mod-grp { align-items: center; gap: 3px; }
 .mtx-knob { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .mtx-knob .wr-pan, .mtx-knob .wr-pan .wr-elma { width: 34px; height: 34px; }
