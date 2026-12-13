@@ -1,0 +1,9 @@
+{
+  "views": [
+    {"view": "matrix", "minModules": 7, "models": ["M826"], "selectors": {".mtx-mod": 7, "[data-mtx-xp]": 256, "[data-mtx-in]": 16, "[data-mtx-name]": 16, "[data-mtx-preset]": 3}}
+  ],
+  "rust": {"crates": ["wbs-m826"]},
+  "api": [
+    {"path": "/api/matrix", "keys": ["inputs", "outputs", "xp", "error"]}
+  ]
+}

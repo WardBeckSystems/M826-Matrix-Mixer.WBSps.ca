@@ -1,0 +1,35 @@
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/* The MATRIX rack (Matrix-Mixer.WBSps.ca/web/index.ts): the M826, inputs | grid (four units) | outputs.
+   Why a separate file: the face's layout only. Materials and ink come from the theme tokens (views follow theme). */
+.mtx-mod { gap: 4px; }
+/* the grid module is four units of the rack of ten */
+.mtx-bay .mtx-grid-mod { --wbs-mod-w: 600px; --wbs-mod-max: 960px; flex-grow: 4; }
+.mtx-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px; align-items: center; }
+.mtx-io .mtx-line { grid-template-columns: 1.4em minmax(0, 1fr); grid-template-rows: auto 4px; row-gap: 1px; margin-bottom: 2px; }
+.mtx-io .mtx-line .mtx-bar { grid-column: 2; }
+.mtx-out .mtx-line { grid-template-columns: auto minmax(0, 1fr); margin-top: 3px; }
+.mtx-num, .mtx-silk, .mtx-lbl { font: 800 0.55rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.03em; color: var(--wbs-ink, #e6eaee); text-align: center; }
+.mtx-screen { display: block; cursor: pointer; min-width: 0; }
+.mtx-screen:is(:hover, :focus-visible) { outline: 1px solid rgba(255, 59, 47, 0.55); outline-offset: 1px; }
+.ir-idle .mtx-screen { cursor: default; outline: none; }
+/* a level bar: −60 … 0 dBFS, a transform only (no layout or paint, XTM#74) */
+.mtx-bar { --lvl: 0; position: relative; display: block; height: 4px; background: #08090b; border-radius: 2px; overflow: hidden; box-shadow: inset 0 0 0 1px #000; }
+.mtx-bar > i { position: absolute; inset: 1px; transform: scaleX(var(--lvl)); transform-origin: left; background: linear-gradient(90deg, #12a84e 0%, #12a84e 70%, #d99b00 85%, #d41e08 100%); border-radius: 1px; }
+/* the grid: inputs down, outputs across; it gives up height first (modules fit the height) */
+.mtx-grid { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1.6em repeat(16, minmax(0, 1fr)); grid-template-rows: 1.2em repeat(16, minmax(0, 1fr)); gap: 2px; align-items: stretch; }
+.mtx-silk { display: grid; place-items: center; opacity: 0.75; }
+.mtx-silk.on { opacity: 1; color: var(--wbs-accent, #f5a300); }
+.mtx-xp { min-width: 0; min-height: 6px; padding: 0; border: 1px solid #000; border-radius: 2px; background: #2a2d31; cursor: pointer; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5); }
+/* lit = ON (lit = live); a crosspoint with a DELAY carries a dark corner */
+.mtx-xp.lit { background: #f5a300; box-shadow: 0 0 4px #f5a30088; }
+.mtx-xp.late { background-image: linear-gradient(135deg, transparent 70%, rgba(0, 0, 0, 0.55) 70%); }
+/* the selected crosspoint glows (if it glows it goes) */
+.mtx-xp.sel { outline: 2px solid #ff3b2f; outline-offset: 0; }
+.mtx-xp:disabled, .ir-idle .mtx-xp { cursor: default; }
+.mtx-sel { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; align-items: start; flex: none; }
+.mtx-sel .wbs-mod-grp { align-items: center; gap: 3px; }
+.mtx-knob { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mtx-knob .wr-pan, .mtx-knob .wr-pan .wr-elma { width: 34px; height: 34px; }
+.mtx-presets { display: flex; flex-direction: column; gap: 3px; }
+.mtx-presets .wbs-key { font-size: 0.55rem; }
+.mtx-error { flex: none; }
