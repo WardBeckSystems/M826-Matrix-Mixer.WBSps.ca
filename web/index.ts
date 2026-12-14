@@ -21,7 +21,7 @@
 import { dotName } from '../../src/views/xtm/lib/dot-name';
 import { openDotMenu, dotMenuOpenFrom, closeDotMenu, type DotChoice } from '../../src/views/xtm/lib/dot-select';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
-import { ELMA_KNOB } from '../../src/modules/elma-knob';
+import { ELMA_GAIN } from '../../src/modules/elma-knob';
 import { racks } from '../../src/audio/engine/racks';
 import { matrix, INS, OUTS, OFF_DB, MAX_DB, MAX_MS, type MatrixPost } from './matrix';
 import './matrix.css';
@@ -76,7 +76,7 @@ function outputsHtml(from: number): string {
 
 /** Gives an Elma knob for `k` (level | delay). Why: LEVEL and DELAY of the selected crosspoint. */
 const knob = (k: 'level' | 'delay', v: number, lo: number, hi: number, step: number, label: string): string =>
-  `<div class="mtx-knob"><div class="wr-pan" style="--rot:${rot(v, lo, hi)}deg">${ELMA_KNOB}
+  `<div class="mtx-knob"><div class="wr-pan" style="--rot:${rot(v, lo, hi)}deg">${ELMA_GAIN}
     <input type="range" class="wr-mix-pan" data-mtx-knob="${k}" min="${lo}" max="${hi}" step="${step}" value="${v}" aria-label="${label}" title="${label} (double-click: ${k === 'level' ? '0 dB' : '0 ms'})"${matrix.online ? '' : ' disabled'}></div>
     <span class="mtx-lbl">${label}</span></div>`;
 
