@@ -19,7 +19,7 @@ Built for mix-minus feeds to remotes, press feeds, and many outputs from many in
 
 ## The face (web/)
 
-The face is a rack of ten units:
+The face is a bucket of ten units:
 
 | Modules | Units | What it holds |
 |---|---|---|
