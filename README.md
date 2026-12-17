@@ -1,5 +1,13 @@
 # M826 Matrix Mixer
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **M826 Matrix Mixer** | 16 FLOWS IN, 16 OUT, LEVEL AND DELAY | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+| **M826 Matrix Mixer Inputs** | PICKS THE 16 FLOWS IN | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+| **M826 Matrix Mixer Outputs** | NAMES AND METERS THE 16 FLOWS OUT | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+<!-- /made:top -->
+
 Ward-Beck Systems module **M826**: a matrix mixer of 16 MXL flows in and 16 out, in the XTM under MIXERS → MATRIX.
 Built for mix-minus feeds to remotes, press feeds, and many outputs from many inputs (DSP audit of 2026|59,
 [XTM.WBSps.ca#131](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/131), the old MTX-1 line).
@@ -16,6 +24,520 @@ Built for mix-minus feeds to remotes, press feeds, and many outputs from many in
 - **Channels:** a wider input folds down into a narrower output (input channel k goes to output channel k mod width,
   summed). A narrower input feeds every output channel (output channel c takes input channel c mod width).
 - **Presets:** MIX-MINUS (every output gets all inputs but its own, at 0 dB), 1:1, and CLEAR. Presets keep the delays.
+
+## Front
+
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the M826 Matrix Mixer" height="420">
+<img src="docs/front-m826-in.png" alt="The front of the M826 Matrix Mixer Inputs" height="420">
+<img src="docs/front-m826-out.png" alt="The front of the M826 Matrix Mixer Outputs" height="420">
+<!-- /made:front -->
+
+## In its bucket
+
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: MATRIX in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## Its board
+
+<!-- made:board -->
+Hold the model number M826 for 0.6 s: the board opens.
+
+<img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
+<!-- /made:board -->
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+
+**M826 Matrix Mixer**
+
+1. PICK the sources on the input modules.
+2. PUSH MIX-MINUS, 1:1 or CLEAR to start.
+3. PUSH the key where input meets output.
+4. TURN LEVEL to set that CROSSPOINT.
+5. TURN DELAY to make it later.
+6. WATCH the bar of the output move.
+
+**M826 Matrix Mixer Inputs**
+
+1. PUSH a screen at INPUTS.
+2. PICK a flow from the list.
+3. WATCH the bar move with the sound.
+
+**M826 Matrix Mixer Outputs**
+
+1. PUSH the yellow screen of an OUT.
+2. TYPE a name, 8 characters at most.
+3. PUSH the CH screen below the name.
+4. PICK the number of channels.
+5. WATCH the bar move with the sound.
+<!-- /made:use -->
+
+## Controls
+
+<!-- made:controls -->
+**M826 Matrix Mixer**
+
+| Control | Kind |
+|---|---|
+| IN 1 › OUT 1: off, 0.0 DB | key |
+| IN 1 › OUT 2: off, 0.0 DB | key |
+| IN 1 › OUT 3: off, 0.0 DB | key |
+| IN 1 › OUT 4: off, 0.0 DB | key |
+| IN 1 › OUT 5: off, 0.0 DB | key |
+| IN 1 › OUT 6: off, 0.0 DB | key |
+| IN 1 › OUT 7: off, 0.0 DB | key |
+| IN 1 › OUT 8: off, 0.0 DB | key |
+| IN 1 › OUT 9: off, 0.0 DB | key |
+| IN 1 › OUT 10: off, 0.0 DB | key |
+| IN 1 › OUT 11: off, 0.0 DB | key |
+| IN 1 › OUT 12: off, 0.0 DB | key |
+| IN 1 › OUT 13: off, 0.0 DB | key |
+| IN 1 › OUT 14: off, 0.0 DB | key |
+| IN 1 › OUT 15: off, 0.0 DB | key |
+| IN 1 › OUT 16: off, 0.0 DB | key |
+| IN 2 › OUT 1: off, 0.0 DB | key |
+| IN 2 › OUT 2: off, 0.0 DB | key |
+| IN 2 › OUT 3: off, 0.0 DB | key |
+| IN 2 › OUT 4: off, 0.0 DB | key |
+| IN 2 › OUT 5: off, 0.0 DB | key |
+| IN 2 › OUT 6: off, 0.0 DB | key |
+| IN 2 › OUT 7: off, 0.0 DB | key |
+| IN 2 › OUT 8: off, 0.0 DB | key |
+| IN 2 › OUT 9: off, 0.0 DB | key |
+| IN 2 › OUT 10: off, 0.0 DB | key |
+| IN 2 › OUT 11: off, 0.0 DB | key |
+| IN 2 › OUT 12: off, 0.0 DB | key |
+| IN 2 › OUT 13: off, 0.0 DB | key |
+| IN 2 › OUT 14: off, 0.0 DB | key |
+| IN 2 › OUT 15: off, 0.0 DB | key |
+| IN 2 › OUT 16: off, 0.0 DB | key |
+| IN 3 › OUT 1: off, 0.0 DB | key |
+| IN 3 › OUT 2: off, 0.0 DB | key |
+| IN 3 › OUT 3: off, 0.0 DB | key |
+| IN 3 › OUT 4: off, 0.0 DB | key |
+| IN 3 › OUT 5: off, 0.0 DB | key |
+| IN 3 › OUT 6: off, 0.0 DB | key |
+| IN 3 › OUT 7: off, 0.0 DB | key |
+| IN 3 › OUT 8: off, 0.0 DB | key |
+| IN 3 › OUT 9: off, 0.0 DB | key |
+| IN 3 › OUT 10: off, 0.0 DB | key |
+| IN 3 › OUT 11: off, 0.0 DB | key |
+| IN 3 › OUT 12: off, 0.0 DB | key |
+| IN 3 › OUT 13: off, 0.0 DB | key |
+| IN 3 › OUT 14: off, 0.0 DB | key |
+| IN 3 › OUT 15: off, 0.0 DB | key |
+| IN 3 › OUT 16: off, 0.0 DB | key |
+| IN 4 › OUT 1: off, 0.0 DB | key |
+| IN 4 › OUT 2: off, 0.0 DB | key |
+| IN 4 › OUT 3: off, 0.0 DB | key |
+| IN 4 › OUT 4: off, 0.0 DB | key |
+| IN 4 › OUT 5: off, 0.0 DB | key |
+| IN 4 › OUT 6: off, 0.0 DB | key |
+| IN 4 › OUT 7: off, 0.0 DB | key |
+| IN 4 › OUT 8: off, 0.0 DB | key |
+| IN 4 › OUT 9: off, 0.0 DB | key |
+| IN 4 › OUT 10: off, 0.0 DB | key |
+| IN 4 › OUT 11: off, 0.0 DB | key |
+| IN 4 › OUT 12: off, 0.0 DB | key |
+| IN 4 › OUT 13: off, 0.0 DB | key |
+| IN 4 › OUT 14: off, 0.0 DB | key |
+| IN 4 › OUT 15: off, 0.0 DB | key |
+| IN 4 › OUT 16: off, 0.0 DB | key |
+| IN 5 › OUT 1: off, 0.0 DB | key |
+| IN 5 › OUT 2: off, 0.0 DB | key |
+| IN 5 › OUT 3: off, 0.0 DB | key |
+| IN 5 › OUT 4: off, 0.0 DB | key |
+| IN 5 › OUT 5: off, 0.0 DB | key |
+| IN 5 › OUT 6: off, 0.0 DB | key |
+| IN 5 › OUT 7: off, 0.0 DB | key |
+| IN 5 › OUT 8: off, 0.0 DB | key |
+| IN 5 › OUT 9: off, 0.0 DB | key |
+| IN 5 › OUT 10: off, 0.0 DB | key |
+| IN 5 › OUT 11: off, 0.0 DB | key |
+| IN 5 › OUT 12: off, 0.0 DB | key |
+| IN 5 › OUT 13: off, 0.0 DB | key |
+| IN 5 › OUT 14: off, 0.0 DB | key |
+| IN 5 › OUT 15: off, 0.0 DB | key |
+| IN 5 › OUT 16: off, 0.0 DB | key |
+| IN 6 › OUT 1: off, 0.0 DB | key |
+| IN 6 › OUT 2: off, 0.0 DB | key |
+| IN 6 › OUT 3: off, 0.0 DB | key |
+| IN 6 › OUT 4: off, 0.0 DB | key |
+| IN 6 › OUT 5: off, 0.0 DB | key |
+| IN 6 › OUT 6: off, 0.0 DB | key |
+| IN 6 › OUT 7: off, 0.0 DB | key |
+| IN 6 › OUT 8: off, 0.0 DB | key |
+| IN 6 › OUT 9: off, 0.0 DB | key |
+| IN 6 › OUT 10: off, 0.0 DB | key |
+| IN 6 › OUT 11: off, 0.0 DB | key |
+| IN 6 › OUT 12: off, 0.0 DB | key |
+| IN 6 › OUT 13: off, 0.0 DB | key |
+| IN 6 › OUT 14: off, 0.0 DB | key |
+| IN 6 › OUT 15: off, 0.0 DB | key |
+| IN 6 › OUT 16: off, 0.0 DB | key |
+| IN 7 › OUT 1: off, 0.0 DB | key |
+| IN 7 › OUT 2: off, 0.0 DB | key |
+| IN 7 › OUT 3: off, 0.0 DB | key |
+| IN 7 › OUT 4: off, 0.0 DB | key |
+| IN 7 › OUT 5: off, 0.0 DB | key |
+| IN 7 › OUT 6: off, 0.0 DB | key |
+| IN 7 › OUT 7: off, 0.0 DB | key |
+| IN 7 › OUT 8: off, 0.0 DB | key |
+| IN 7 › OUT 9: off, 0.0 DB | key |
+| IN 7 › OUT 10: off, 0.0 DB | key |
+| IN 7 › OUT 11: off, 0.0 DB | key |
+| IN 7 › OUT 12: off, 0.0 DB | key |
+| IN 7 › OUT 13: off, 0.0 DB | key |
+| IN 7 › OUT 14: off, 0.0 DB | key |
+| IN 7 › OUT 15: off, 0.0 DB | key |
+| IN 7 › OUT 16: off, 0.0 DB | key |
+| IN 8 › OUT 1: off, 0.0 DB | key |
+| IN 8 › OUT 2: off, 0.0 DB | key |
+| IN 8 › OUT 3: off, 0.0 DB | key |
+| IN 8 › OUT 4: off, 0.0 DB | key |
+| IN 8 › OUT 5: off, 0.0 DB | key |
+| IN 8 › OUT 6: off, 0.0 DB | key |
+| IN 8 › OUT 7: off, 0.0 DB | key |
+| IN 8 › OUT 8: off, 0.0 DB | key |
+| IN 8 › OUT 9: off, 0.0 DB | key |
+| IN 8 › OUT 10: off, 0.0 DB | key |
+| IN 8 › OUT 11: off, 0.0 DB | key |
+| IN 8 › OUT 12: off, 0.0 DB | key |
+| IN 8 › OUT 13: off, 0.0 DB | key |
+| IN 8 › OUT 14: off, 0.0 DB | key |
+| IN 8 › OUT 15: off, 0.0 DB | key |
+| IN 8 › OUT 16: off, 0.0 DB | key |
+| IN 9 › OUT 1: off, 0.0 DB | key |
+| IN 9 › OUT 2: off, 0.0 DB | key |
+| IN 9 › OUT 3: off, 0.0 DB | key |
+| IN 9 › OUT 4: off, 0.0 DB | key |
+| IN 9 › OUT 5: off, 0.0 DB | key |
+| IN 9 › OUT 6: off, 0.0 DB | key |
+| IN 9 › OUT 7: off, 0.0 DB | key |
+| IN 9 › OUT 8: off, 0.0 DB | key |
+| IN 9 › OUT 9: off, 0.0 DB | key |
+| IN 9 › OUT 10: off, 0.0 DB | key |
+| IN 9 › OUT 11: off, 0.0 DB | key |
+| IN 9 › OUT 12: off, 0.0 DB | key |
+| IN 9 › OUT 13: off, 0.0 DB | key |
+| IN 9 › OUT 14: off, 0.0 DB | key |
+| IN 9 › OUT 15: off, 0.0 DB | key |
+| IN 9 › OUT 16: off, 0.0 DB | key |
+| IN 10 › OUT 1: off, 0.0 DB | key |
+| IN 10 › OUT 2: off, 0.0 DB | key |
+| IN 10 › OUT 3: off, 0.0 DB | key |
+| IN 10 › OUT 4: off, 0.0 DB | key |
+| IN 10 › OUT 5: off, 0.0 DB | key |
+| IN 10 › OUT 6: off, 0.0 DB | key |
+| IN 10 › OUT 7: off, 0.0 DB | key |
+| IN 10 › OUT 8: off, 0.0 DB | key |
+| IN 10 › OUT 9: off, 0.0 DB | key |
+| IN 10 › OUT 10: off, 0.0 DB | key |
+| IN 10 › OUT 11: off, 0.0 DB | key |
+| IN 10 › OUT 12: off, 0.0 DB | key |
+| IN 10 › OUT 13: off, 0.0 DB | key |
+| IN 10 › OUT 14: off, 0.0 DB | key |
+| IN 10 › OUT 15: off, 0.0 DB | key |
+| IN 10 › OUT 16: off, 0.0 DB | key |
+| IN 11 › OUT 1: off, 0.0 DB | key |
+| IN 11 › OUT 2: off, 0.0 DB | key |
+| IN 11 › OUT 3: off, 0.0 DB | key |
+| IN 11 › OUT 4: off, 0.0 DB | key |
+| IN 11 › OUT 5: off, 0.0 DB | key |
+| IN 11 › OUT 6: off, 0.0 DB | key |
+| IN 11 › OUT 7: off, 0.0 DB | key |
+| IN 11 › OUT 8: off, 0.0 DB | key |
+| IN 11 › OUT 9: off, 0.0 DB | key |
+| IN 11 › OUT 10: off, 0.0 DB | key |
+| IN 11 › OUT 11: off, 0.0 DB | key |
+| IN 11 › OUT 12: off, 0.0 DB | key |
+| IN 11 › OUT 13: off, 0.0 DB | key |
+| IN 11 › OUT 14: off, 0.0 DB | key |
+| IN 11 › OUT 15: off, 0.0 DB | key |
+| IN 11 › OUT 16: off, 0.0 DB | key |
+| IN 12 › OUT 1: off, 0.0 DB | key |
+| IN 12 › OUT 2: off, 0.0 DB | key |
+| IN 12 › OUT 3: off, 0.0 DB | key |
+| IN 12 › OUT 4: off, 0.0 DB | key |
+| IN 12 › OUT 5: off, 0.0 DB | key |
+| IN 12 › OUT 6: off, 0.0 DB | key |
+| IN 12 › OUT 7: off, 0.0 DB | key |
+| IN 12 › OUT 8: off, 0.0 DB | key |
+| IN 12 › OUT 9: off, 0.0 DB | key |
+| IN 12 › OUT 10: off, 0.0 DB | key |
+| IN 12 › OUT 11: off, 0.0 DB | key |
+| IN 12 › OUT 12: off, 0.0 DB | key |
+| IN 12 › OUT 13: off, 0.0 DB | key |
+| IN 12 › OUT 14: off, 0.0 DB | key |
+| IN 12 › OUT 15: off, 0.0 DB | key |
+| IN 12 › OUT 16: off, 0.0 DB | key |
+| IN 13 › OUT 1: off, 0.0 DB | key |
+| IN 13 › OUT 2: off, 0.0 DB | key |
+| IN 13 › OUT 3: off, 0.0 DB | key |
+| IN 13 › OUT 4: off, 0.0 DB | key |
+| IN 13 › OUT 5: off, 0.0 DB | key |
+| IN 13 › OUT 6: off, 0.0 DB | key |
+| IN 13 › OUT 7: off, 0.0 DB | key |
+| IN 13 › OUT 8: off, 0.0 DB | key |
+| IN 13 › OUT 9: off, 0.0 DB | key |
+| IN 13 › OUT 10: off, 0.0 DB | key |
+| IN 13 › OUT 11: off, 0.0 DB | key |
+| IN 13 › OUT 12: off, 0.0 DB | key |
+| IN 13 › OUT 13: off, 0.0 DB | key |
+| IN 13 › OUT 14: off, 0.0 DB | key |
+| IN 13 › OUT 15: off, 0.0 DB | key |
+| IN 13 › OUT 16: off, 0.0 DB | key |
+| IN 14 › OUT 1: off, 0.0 DB | key |
+| IN 14 › OUT 2: off, 0.0 DB | key |
+| IN 14 › OUT 3: off, 0.0 DB | key |
+| IN 14 › OUT 4: off, 0.0 DB | key |
+| IN 14 › OUT 5: off, 0.0 DB | key |
+| IN 14 › OUT 6: off, 0.0 DB | key |
+| IN 14 › OUT 7: off, 0.0 DB | key |
+| IN 14 › OUT 8: off, 0.0 DB | key |
+| IN 14 › OUT 9: off, 0.0 DB | key |
+| IN 14 › OUT 10: off, 0.0 DB | key |
+| IN 14 › OUT 11: off, 0.0 DB | key |
+| IN 14 › OUT 12: off, 0.0 DB | key |
+| IN 14 › OUT 13: off, 0.0 DB | key |
+| IN 14 › OUT 14: off, 0.0 DB | key |
+| IN 14 › OUT 15: off, 0.0 DB | key |
+| IN 14 › OUT 16: off, 0.0 DB | key |
+| IN 15 › OUT 1: off, 0.0 DB | key |
+| IN 15 › OUT 2: off, 0.0 DB | key |
+| IN 15 › OUT 3: off, 0.0 DB | key |
+| IN 15 › OUT 4: off, 0.0 DB | key |
+| IN 15 › OUT 5: off, 0.0 DB | key |
+| IN 15 › OUT 6: off, 0.0 DB | key |
+| IN 15 › OUT 7: off, 0.0 DB | key |
+| IN 15 › OUT 8: off, 0.0 DB | key |
+| IN 15 › OUT 9: off, 0.0 DB | key |
+| IN 15 › OUT 10: off, 0.0 DB | key |
+| IN 15 › OUT 11: off, 0.0 DB | key |
+| IN 15 › OUT 12: off, 0.0 DB | key |
+| IN 15 › OUT 13: off, 0.0 DB | key |
+| IN 15 › OUT 14: off, 0.0 DB | key |
+| IN 15 › OUT 15: off, 0.0 DB | key |
+| IN 15 › OUT 16: off, 0.0 DB | key |
+| IN 16 › OUT 1: off, 0.0 DB | key |
+| IN 16 › OUT 2: off, 0.0 DB | key |
+| IN 16 › OUT 3: off, 0.0 DB | key |
+| IN 16 › OUT 4: off, 0.0 DB | key |
+| IN 16 › OUT 5: off, 0.0 DB | key |
+| IN 16 › OUT 6: off, 0.0 DB | key |
+| IN 16 › OUT 7: off, 0.0 DB | key |
+| IN 16 › OUT 8: off, 0.0 DB | key |
+| IN 16 › OUT 9: off, 0.0 DB | key |
+| IN 16 › OUT 10: off, 0.0 DB | key |
+| IN 16 › OUT 11: off, 0.0 DB | key |
+| IN 16 › OUT 12: off, 0.0 DB | key |
+| IN 16 › OUT 13: off, 0.0 DB | key |
+| IN 16 › OUT 14: off, 0.0 DB | key |
+| IN 16 › OUT 15: off, 0.0 DB | key |
+| IN 16 › OUT 16: off, 0.0 DB | key |
+| ON: the input in the output | key |
+| click to type the level, dB | key |
+| LEVEL | knob |
+| click to type the delay, ms | key |
+| DELAY | knob |
+| MIX-MINUS: each output gets every input but its own (the delays stay) | key |
+| 1:1: each output gets its own input | key |
+| CLEAR: every crosspoint off | key |
+
+**M826 Matrix Mixer Inputs**
+
+| Control | Kind |
+|---|---|
+| IN 1: wbs-flow-ref-tone, 6 ch; click to pick | key |
+| IN 2: click to pick a flow | key |
+| IN 3: click to pick a flow | key |
+| IN 4: click to pick a flow | key |
+| IN 5: click to pick a flow | key |
+| IN 6: click to pick a flow | key |
+| IN 7: click to pick a flow | key |
+| IN 8: click to pick a flow | key |
+
+**M826 Matrix Mixer Outputs**
+
+| Control | Kind |
+|---|---|
+| MTX 1: the flow wbs-matrix-out1; click to type a name | key |
+| 2 channels: click to pick | key |
+| MTX 2: the flow wbs-matrix-out2; click to type a name | key |
+| MTX 3: the flow wbs-matrix-out3; click to type a name | key |
+| MTX 4: the flow wbs-matrix-out4; click to type a name | key |
+<!-- /made:controls -->
+
+## Ins and outs
+
+<!-- made:io -->
+| Module |  | Flow | Channels | Rate |
+|---|---|---|---|---|
+| M826 | in | the MXL flow that you pick | 2 | – |
+| M826 | out | `wbs-matrix-out1`, `wbs-matrix-out2`, `wbs-matrix-out3`, `wbs-matrix-out4`, `wbs-matrix-out5`, `wbs-matrix-out6`, `wbs-matrix-out7`, `wbs-matrix-out8`, … 8 more | 2 | – |
+| M826 | in | the MXL flow that you pick | – | – |
+
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `matrix/out/1/channels` is `GetMatrixOut1Channels` and `SetMatrixOut1Channels`.
+<!-- /made:io -->
+
+## API
+
+<!-- made:api -->
+The Tap answers on `http://localhost:8467`. The answers below are from a Tap with no settings, cut where "…" stands. Send a body with `curl -s localhost:8467/<route> -d '<body>'`.
+
+**`GET /api/matrix`**
+
+```json
+{
+  "inputs": [{ "n": 1, "flow": "", "label": "", "channels": 0, "dbfs": -120 }, "… 15 more"],
+  "outputs": [{ "n": 1, "flow": "wbs-matrix-out1", "name": "MTX 1", "channels": 2, "dbfs": -120 }, "… 15 more"],
+  "xp": [[{ "…": "3 keys" }, "… 15 more"], "… 15 more"],
+  "error": ""
+}
+```
+
+**`POST /api/matrix`**. The answer is the new state, as `GET` gives it.
+
+```jsonc
+{"in":1,"flow":"wbs-flow-ref-tone"}
+{"out":1,"name":"MTX 1"}
+```
+<!-- /made:api -->
+
+## Parameters
+
+<!-- made:params -->
+| Path | Label | Kind | Range | Unit | Step |  |
+|---|---|---|---|---|---|---|
+| `matrix/preset` | M826 · PRESET | enum | mixminus, diagonal, clear | – | – | set |
+| `matrix/in/<n>`, n = 1 … 16 | M826 IN 1 · INPUT | text | – | – | – | get, set |
+| `matrix/out/<n>/name`, n = 1 … 16 | M826 OUT 1 · NAME | text | – | – | – | get, set |
+| `matrix/out/<n>/channels`, n = 1 … 16 | M826 OUT 1 · CHANNELS | number | 1 … 16 | – | 1 | get, set |
+| `matrix/<n>/<m>/on`, n = 1 … 16; m = 1 … 16 | M826 1→1 · ON | bool | true, false | – | – | get, set |
+| `matrix/<n>/<m>/level`, n = 1 … 16; m = 1 … 16 | M826 1→1 · LEVEL | number | −80 … 10 | dB | 0.1 | get, set |
+| `matrix/<n>/<m>/delay`, n = 1 … 16; m = 1 … 16 | M826 1→1 · DELAY | number | 0 … 1000 | ms | 0.1 | get, set |
+
+All of them, with their values now: `GET /api/params`.
+<!-- /made:params -->
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-m826`](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src)
+
+| Public item | What it does |
+|---|---|
+| `const INS: usize = 16` | The number of inputs. |
+| `const OUTS: usize = 16` | The number of outputs. |
+| `const RATE: u32 = 48_000` | The rate of the matrix, Hz. |
+| `const MAX_MS: f64 = 1000.0` | The longest crosspoint DELAY, ms. |
+| `const OFF_DB: f64 = -80.0` | The bottom of LEVEL, dB: OFF. |
+| `const MAX_DB: f64 = 10.0` | The top of LEVEL, dB. |
+| `const RAMP: usize = 480` | The length of every gain ramp and delay cross-fade, samples (10 ms). |
+| `struct Xp` | One crosspoint as set: ON, LEVEL (dB), DELAY (ms). |
+| `const OFF: Xp = Xp` (`Xp`) | Off, 0 dB, no delay. |
+| `fn gain(&self) -> f64` (`Xp`) | Gives the gain the crosspoint goes to. |
+| `fn samples(&self) -> usize` (`Xp`) | Gives the DELAY in samples. |
+| `struct Matrix` | The matrix: the crosspoints, their ramps and each input's rings. |
+| `fn new() -> Matrix` (`Matrix`) | Every crosspoint off. |
+| `fn preset(&mut self, name: &str) -> Result<(), String>` (`Matrix`) | Sets a preset: "mixminus", "diagonal" (1:1) or "clear". |
+| `fn process(&mut self, ins: &[Vec<Vec<f64>>], out_ch: &[usize], n: usize) -> Vec<Vec<Vec<f64>>>` (`Matrix`) | Mixes one block of `n` frames: `ins[i]` the channels of input i (empty: no input), `out_ch[o]` the channels of output o. |
+| `fn plug()` | Registers the plugin, its signal path and its parameters, and starts the matrix 3 s later (the MXL engine up). |
+| `const MAX_OUT_CH: usize = 16` | The most channels of an output. |
+| `fn out_flow(o: usize) -> String` | Gives the MXL flow id of output `o` (0 … 15): "wbs-matrix-out&lt;o+1>". |
+| `struct Input` | One input: its flow, the label it had, its width and peak. |
+| `struct Output` | One output: its name (the flow's label), width, peak, and its flow once made. |
+| `fn status() -> Value` | Gives GET /api/matrix. |
+| `fn devices() -> Vec<wbs_plugin::Device>` | Gives the devices of the matrix: each input and each output. |
+| `fn post(d: &Map<String, Value>) -> Result<Value, String>` | POST /api/matrix: applies the change, saves and gives the status. |
+| `fn start()` | Starts the bucket once: restores matrix.json, starts the worker. |
+
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `class MatrixView` | [web/index.ts](web/index.ts) | The MATRIX bucket view. |
+| `const INS` | [web/matrix.ts](web/matrix.ts) | The size of the matrix. |
+| `const OFF_DB` | [web/matrix.ts](web/matrix.ts) | LEVEL, dB (OFF at the bottom), and DELAY, ms. |
+| `const fresh` | [web/matrix.ts](web/matrix.ts) | Gives the bucket before the first reply: nothing routed, outputs stereo. |
+| `const matrix` | [web/matrix.ts](web/matrix.ts) | The one client of the MATRIX bucket. |
+
+`data-*` handles (the code looks for them): `data-mtx-bar`, `data-mtx-in`, `data-mtx-knob`, `data-mtx-name`, `data-mtx-on`, `data-mtx-preset`, `data-mtx-type`, `data-mtx-width`, `data-mtx-xp`.
+
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-rack-units`, `data-title`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+The crate `wbs-m826` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/Matrix-Mixer.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+
+```toml
+[dependencies]
+wbs-m826 = { path = "../../Matrix-Mixer.WBSps.ca/rust" }
+```
+
+The example [rust/src/lib.rs](rust/src/lib.rs):
+
+```rust
+use wbs_m826::{Matrix, INS, OUTS};
+
+let mut matrix = Matrix::new();
+matrix.preset("mixminus").unwrap(); // each output: all inputs but its own
+let mut inputs = vec![Vec::new(); INS]; // an empty input has no audio
+inputs[0] = vec![vec![0.5; 480]]; // input 1: one channel, 480 samples
+inputs[1] = vec![vec![0.25; 480]]; // input 2
+let out = matrix.process(&inputs, &[1; OUTS], 480); // 16 outputs, one channel each
+assert_eq!(out[0][0][479], 0.25); // output 1 has input 2, not its own
+assert_eq!(out[1][0][479], 0.5); // output 2 has input 1
+assert_eq!(out[2][0][479], 0.75); // output 3 has both
+```
+
+Build and test:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
+cargo test -p wbs-m826
+
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
+## Reuse it
+
+<!-- made:reuse -->
+- **As a Tap plugin**: `wbs-m826` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
+- **As a face**: the XTM mounts this repo as `Matrix-Mixer.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+
+  ```ts
+  mountLazy(document.getElementById('matrixStage'), () => import('../Matrix-Mixer.WBSps.ca/web'), (m, el) => new m.MatrixView(el).build());
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
+- **In another program:** use the crate `wbs-m826`. `Matrix` is the mixer alone, with no flows, files or threads. The top
+  of [rust/src/lib.rs](rust/src/lib.rs) has an example that runs as a test. The crate builds in the workspace of the
+  [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap).
+- **From a control system:** use the API above, or the same settings as parameters.
+- **On the next bucket:** pick `wbs-matrix-out1 … 16`, under the names that you gave them, on any input selector.
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs Matrix-Mixer.WBSps.ca
+```
+<!-- /made:test -->
 
 ## The face (web/)
 
@@ -56,14 +578,6 @@ Every control is a registry parameter: `matrix/<in>/<out>/on|level|delay`, `matr
 and `matrix/preset`. That makes each one reachable through IS-12, IS-07, RPC, the STREAM DECK and LOGIC.
 
 The tests are described in [TEST.md](TEST.md).
-
-## Reuse it
-
-- **In another program:** use the crate `wbs-m826`. `Matrix` is the mixer alone, with no flows, files or threads. The top
-  of [rust/src/lib.rs](rust/src/lib.rs) has an example that runs as a test. The crate builds in the workspace of the
-  [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap).
-- **From a control system:** use the API above, or the same settings as parameters.
-- **On the next bucket:** pick `wbs-matrix-out1 … 16`, under the names that you gave them, on any input selector.
 
 ## Licence
 
