@@ -14,7 +14,7 @@
       "guide": [
         "PICK the sources on the input modules.",
         "PUSH MIX-MINUS, 1:1 or CLEAR to start.",
-        "PUSH the key where input meets output.",
+        "PUSH a dark key: input left, output top.",
         "TURN LEVEL to set that CROSSPOINT.",
         "TURN DELAY to make it later.",
         "WATCH the bar of the output move."

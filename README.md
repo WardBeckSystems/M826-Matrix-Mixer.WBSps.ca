@@ -56,7 +56,7 @@ Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Ta
 
 1. PICK the sources on the input modules.
 2. PUSH MIX-MINUS, 1:1 or CLEAR to start.
-3. PUSH the key where input meets output.
+3. PUSH a dark key: input left, output top.
 4. TURN LEVEL to set that CROSSPOINT.
 5. TURN DELAY to make it later.
 6. WATCH the bar of the output move.
