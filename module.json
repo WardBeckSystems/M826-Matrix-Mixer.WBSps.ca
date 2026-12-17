@@ -8,7 +8,7 @@
       "view": "matrix",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "core": { "repo": "WardBeckSystems/M826-Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
       "engine": { "plugin": "matrix", "device": "*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
@@ -28,7 +28,7 @@
       "view": "matrix",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "core": { "repo": "WardBeckSystems/M826-Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
       "engine": { "plugin": "matrix", "device": "in*" },
       "io": { "in": "audio", "out": "none" },
       "guide": [
@@ -45,7 +45,7 @@
       "view": "matrix",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "core": { "repo": "WardBeckSystems/M826-Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
       "engine": { "plugin": "matrix", "device": "out*" },
       "io": { "in": "none", "out": "audio" },
       "guide": [

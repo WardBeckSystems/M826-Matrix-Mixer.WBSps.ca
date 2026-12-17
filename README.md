@@ -3,9 +3,9 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M826 Matrix Mixer** | 16 FLOWS IN, 16 OUT, LEVEL AND DELAY | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
-| **M826 Matrix Mixer Inputs** | PICKS THE 16 FLOWS IN | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
-| **M826 Matrix Mixer Outputs** | NAMES AND METERS THE 16 FLOWS OUT | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+| **M826 Matrix Mixer** | 16 FLOWS IN, 16 OUT, LEVEL AND DELAY | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+| **M826 Matrix Mixer Inputs** | PICKS THE 16 FLOWS IN | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
+| **M826 Matrix Mixer Outputs** | NAMES AND METERS THE 16 FLOWS OUT | [#matrix](https://xtm.wbsps.ca/#matrix) | new module | [wbs-m826](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 Ward-Beck Systems module **M826**: a matrix mixer of 16 MXL flows in and 16 out, in the XTM under MIXERS → MATRIX.
@@ -429,7 +429,7 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-m826`](https://github.com/WardBeckSystems/Matrix-Mixer.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-m826`](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|
