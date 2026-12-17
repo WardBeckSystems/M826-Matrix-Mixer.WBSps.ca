@@ -352,14 +352,14 @@ Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Ta
 
 | Control | Kind |
 |---|---|
-| IN 1: wbs-flow-ref-tone, 6 ch; click to pick | key |
-| IN 2: click to pick a flow | key |
-| IN 3: click to pick a flow | key |
-| IN 4: click to pick a flow | key |
-| IN 5: click to pick a flow | key |
-| IN 6: click to pick a flow | key |
-| IN 7: click to pick a flow | key |
-| IN 8: click to pick a flow | key |
+| IN 1: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 2: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 3: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 4: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 5: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 6: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 7: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
+| IN 8: click to pick a flow, NO TAP: get the Ward-Beck Audio Tap for Linux | key |
 
 **M826 Matrix Mixer Outputs**
 
