@@ -381,7 +381,7 @@ Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Ta
 | M826 | out | `wbs-matrix-out1`, `wbs-matrix-out2`, `wbs-matrix-out3`, `wbs-matrix-out4`, `wbs-matrix-out5`, `wbs-matrix-out6`, `wbs-matrix-out7`, `wbs-matrix-out8`, … 8 more | 2 | – |
 | M826 | in | the MXL flow that you pick | – | – |
 
-Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `matrix/out/1/channels` is `GetMatrixOut1Channels` and `SetMatrixOut1Channels`.
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `matrix/out/1/channels` is `GetMatrixOut1Channels` and `SetMatrixOut1Channels`; by OSC, the address `/matrix/out/1/channels`.
 <!-- /made:io -->
 
 ## API
