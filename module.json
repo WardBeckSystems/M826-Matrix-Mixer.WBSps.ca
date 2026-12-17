@@ -12,7 +12,7 @@
       "engine": { "plugin": "matrix", "device": "*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
-        "PICK the sources at INPUTS.",
+        "PICK the sources on the input modules.",
         "PUSH MIX-MINUS, 1:1 or CLEAR to start.",
         "PUSH the key where input meets output.",
         "TURN LEVEL to set that CROSSPOINT.",
