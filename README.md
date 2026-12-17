@@ -554,7 +554,7 @@ The face is a bucket of ten units:
 The engine is the crate `wbs-m826`, a Tap plugin. It runs in its own process (`matrix` in the Tap's racks.toml). It is
 built from the A566's engine: inputs are read through wbs-rackio, outputs are written as MXL flows, and the settings
 are saved in `matrix.json` beside the log. The crosspoint gains follow the INTERCOM matrix, and the delay follows the
-DLY-1K.
+M423K.
 
 ### API
 

@@ -5,7 +5,7 @@
 //! lib.rs (the presets), worker.rs (each block).
 //!
 //! - Each input keeps a ring per channel of RING samples (1.36 s at 48 kHz): every crosspoint from it reads the ring at
-//!   its own DELAY (0 … 1000 ms, to the sample: round(ms · 48), as the DLY-1K).
+//!   its own DELAY (0 … 1000 ms, to the sample: round(ms · 48), as the M423K).
 //! - LEVEL −80 (OFF) … +10 dB. ON and LEVEL make one gain; a change of it is a straight line over RAMP (10 ms, the M457
 //!   PreMix's ramp); a change of DELAY cross-fades the old read into the new over RAMP. So a route change never clicks.
 //! - Channels: an input of `ci` channels into an output of `co`: with ci ≥ co, input channel k goes to output channel
@@ -20,7 +20,7 @@ pub const INS: usize = 16;
 pub const OUTS: usize = 16;
 /// The rate of the matrix, Hz. Why: the outputs are 48 kHz flows (as the A566's).
 pub const RATE: u32 = 48_000;
-/// The longest crosspoint DELAY, ms. Why: the audit's "delay 0 … 1000 ms" (the DLY-1K's range).
+/// The longest crosspoint DELAY, ms. Why: the audit's "delay 0 … 1000 ms" (the M423K's range).
 pub const MAX_MS: f64 = 1000.0;
 /// The bottom of LEVEL, dB: OFF. Why: a fader's range, as the A566's OUTPUT.
 pub const OFF_DB: f64 = -80.0;

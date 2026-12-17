@@ -6,7 +6,7 @@
 //! channels each, 2 to start, named by the user: "MTX n" to start); a crosspoint at each with ON, LEVEL (−80 =
 //! OFF … +10 dB) and DELAY (0 … 1000 ms), every change click-free (matrix.rs). Built from the A566's engine (inputs read
 //! by wbs-rackio, outputs written as MXL flows, the settings in a JSON beside the log), the COMS matrix's gains and the
-//! DLY-1K's delay.
+//! M423K's delay.
 //!
 //! Files: matrix.rs (the mix), worker.rs (the thread), store.rs (matrix.json), plugin.rs (the host: route, signal
 //! path, parameters).
