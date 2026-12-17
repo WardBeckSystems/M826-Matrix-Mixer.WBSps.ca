@@ -1,0 +1,60 @@
+{
+  "modules": [
+    {
+      "model": "M826",
+      "name": "Matrix Mixer",
+      "foot": "MATRIX MIXER",
+      "does": "16 FLOWS IN, 16 OUT, LEVEL AND DELAY",
+      "view": "matrix",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "engine": { "plugin": "matrix", "device": "*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK the sources at INPUTS.",
+        "PUSH MIX-MINUS, 1:1 or CLEAR to start.",
+        "PUSH the key where input meets output.",
+        "TURN LEVEL to set that CROSSPOINT.",
+        "TURN DELAY to make it later.",
+        "WATCH the bar of the output move."
+      ]
+    },
+    {
+      "model": "M826",
+      "name": "Matrix Mixer Inputs",
+      "foot": "IN",
+      "does": "PICKS THE 16 FLOWS IN",
+      "view": "matrix",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "engine": { "plugin": "matrix", "device": "in*" },
+      "io": { "in": "audio", "out": "none" },
+      "guide": [
+        "PUSH a screen at INPUTS.",
+        "PICK a flow from the list.",
+        "WATCH the bar move with the sound."
+      ]
+    },
+    {
+      "model": "M826",
+      "name": "Matrix Mixer Outputs",
+      "foot": "OUT",
+      "does": "NAMES AND METERS THE 16 FLOWS OUT",
+      "view": "matrix",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Matrix-Mixer.WBSps.ca", "path": "rust/src", "crate": "wbs-m826" },
+      "engine": { "plugin": "matrix", "device": "out*" },
+      "io": { "in": "none", "out": "audio" },
+      "guide": [
+        "PUSH the yellow screen of an OUT.",
+        "TYPE a name, 8 characters at most.",
+        "PUSH the CH screen below the name.",
+        "PICK the number of channels.",
+        "WATCH the bar move with the sound."
+      ]
+    }
+  ]
+}

@@ -24,7 +24,7 @@ The face is a bucket of ten units:
 | Modules | Units | What it holds |
 |---|---|---|
 | INPUTS 1-8, INPUTS 9-16 | 1 each | Each input's flow (click for the list) and its level bar. |
-| MATRIX | 4 | The 16 × 16 crosspoint keys (lit means ON, a click turns one on or off and selects it), then the selected crosspoint's ON key, LEVEL and DELAY (Elma knobs, or click a screen to type a value), and the PRESET keys. |
+| MATRIX MIXER | 4 | The 16 × 16 crosspoint keys, inputs down and outputs across (lit means ON, a click turns one on or off and selects it), then the selected crosspoint's ON key, LEVEL and DELAY (Elma knobs, or click a screen to type a value), and the PRESET keys. |
 | OUTPUTS 1-4 … 13-16 | 1 each | Each output's name on yellow, its width, and its level bar. |
 
 ## The engine (rust/)
@@ -56,6 +56,14 @@ Every control is a registry parameter: `matrix/<in>/<out>/on|level|delay`, `matr
 and `matrix/preset`. That makes each one reachable through IS-12, IS-07, RPC, the STREAM DECK and LOGIC.
 
 The tests are described in [TEST.md](TEST.md).
+
+## Reuse it
+
+- **In another program:** use the crate `wbs-m826`. `Matrix` is the mixer alone, with no flows, files or threads. The top
+  of [rust/src/lib.rs](rust/src/lib.rs) has an example that runs as a test. The crate builds in the workspace of the
+  [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap).
+- **From a control system:** use the API above, or the same settings as parameters.
+- **On the next bucket:** pick `wbs-matrix-out1 … 16`, under the names that you gave them, on any input selector.
 
 ## Licence
 

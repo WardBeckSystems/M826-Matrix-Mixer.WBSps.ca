@@ -14,15 +14,17 @@
 //! - Presets (user's audit, 2026-12-13: "mix-minus feeds for remotes, press feeds"): MIX-MINUS (output n = every input
 //!   but input n, at 0 dB), 1:1 (output n = input n), CLEAR (every crosspoint off). Delays are kept.
 
-/// The number of inputs and of outputs. Why: the audit's "16 × 16 flows".
+/// The number of inputs. Why: the audit's "16 × 16 flows".
 pub const INS: usize = 16;
+/// The number of outputs.
 pub const OUTS: usize = 16;
 /// The rate of the matrix, Hz. Why: the outputs are 48 kHz flows (as the A566's).
 pub const RATE: u32 = 48_000;
 /// The longest crosspoint DELAY, ms. Why: the audit's "delay 0 … 1000 ms" (the DLY-1K's range).
 pub const MAX_MS: f64 = 1000.0;
-/// LEVEL, dB: OFF at the bottom. Why: a fader's range, as the A566's OUTPUT.
+/// The bottom of LEVEL, dB: OFF. Why: a fader's range, as the A566's OUTPUT.
 pub const OFF_DB: f64 = -80.0;
+/// The top of LEVEL, dB.
 pub const MAX_DB: f64 = 10.0;
 /// The length of every gain ramp and delay cross-fade, samples (10 ms). Why: no click on a change.
 pub const RAMP: usize = 480;
@@ -33,8 +35,11 @@ const RING: usize = 1 << 16;
 /// One crosspoint as set: ON, LEVEL (dB), DELAY (ms).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Xp {
+    /// ON: the input is in the output.
     pub on: bool,
+    /// LEVEL, dB (`OFF_DB` and below: silent).
     pub db: f64,
+    /// DELAY, ms.
     pub ms: f64,
 }
 
@@ -67,6 +72,7 @@ struct Live {
 
 /// The matrix: the crosspoints, their ramps and each input's rings.
 pub struct Matrix {
+    /// The crosspoints, `xp[input][output]` from 0. Set one at any time: the next block goes to it with no click.
     pub xp: [[Xp; OUTS]; INS],
     live: Vec<Live>,
     rings: Vec<Vec<Vec<f32>>>,

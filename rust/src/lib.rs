@@ -16,6 +16,24 @@
 //!   xp: [[{on, db, ms}] ×16 outputs] ×16 inputs, error}
 //! - POST /api/matrix: {in: 1…16, flow: "<flow id>"|""} · {out: 1…16, name?, channels?: 1…16} ·
 //!   {xp: [in, out], on?, db?, ms?} · {preset: "mixminus" | "diagonal" | "clear"}
+//!
+//! # Build with it
+//!
+//! The matrix runs alone, with no Tap: set the crosspoints, then give it one block of each input.
+//!
+//! ```
+//! use wbs_m826::{Matrix, INS, OUTS};
+//!
+//! let mut matrix = Matrix::new();
+//! matrix.preset("mixminus").unwrap(); // each output: all inputs but its own
+//! let mut inputs = vec![Vec::new(); INS]; // an empty input has no audio
+//! inputs[0] = vec![vec![0.5; 480]]; // input 1: one channel, 480 samples
+//! inputs[1] = vec![vec![0.25; 480]]; // input 2
+//! let out = matrix.process(&inputs, &[1; OUTS], 480); // 16 outputs, one channel each
+//! assert_eq!(out[0][0][479], 0.25); // output 1 has input 2, not its own
+//! assert_eq!(out[1][0][479], 0.5); // output 2 has input 1
+//! assert_eq!(out[2][0][479], 0.75); // output 3 has both
+//! ```
 
 mod matrix;
 mod plugin;
@@ -42,8 +60,11 @@ pub fn out_flow(o: usize) -> String {
 /// One input: its flow, the label it had, its width and peak. Why: the API shows them, the worker opens the flow.
 #[derive(Clone, Default)]
 pub struct Input {
+    /// The id of its MXL flow (empty: none).
     pub flow: String,
+    /// The last known name of the flow.
     pub label: String,
+    /// The number of channels of the flow.
     pub channels: usize,
     peak: Vec<f32>,
 }
@@ -51,7 +72,9 @@ pub struct Input {
 /// One output: its name (the flow's label), width, peak, and its flow once made.
 #[derive(Clone)]
 pub struct Output {
+    /// The name that the user gave it, the label of its flow.
     pub name: String,
+    /// Its number of channels, 1 … `MAX_OUT_CH`.
     pub channels: usize,
     peak: Vec<f32>,
     flow: Option<Arc<MxlFlow>>,
