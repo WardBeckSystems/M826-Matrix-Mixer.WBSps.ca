@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wbs_mxl::{engine, MxlFlow};
 use wbs_rackio::lead::Lead;
+use wbs_rackio::pace::{loud64, Pace, MIXER_REST};
 use wbs_rackio::{lock, peaks, Reader, MAX_BLOCK, MAX_CHANNELS, RING_S};
 
 /// One input: its source id, the reader once open, and where it reads. Why: the A566's reader, all channels.
@@ -120,11 +121,15 @@ pub(crate) fn worker() {
     let mut ins: Vec<In> = (0..INS).map(|_| In::new("")).collect();
     let mut tries = Instant::now() - Duration::from_secs(10);
     let mut lead = Lead::new(RATE, Instant::now());
+    // The pace: 2 ms (5 ms on the wall clock) while sound comes in or goes out, 20 ms once all was silent for 4 s
+    // (Ward-Beck-Audio-Tap#38). Why: with nothing routed the matrix mixed silence 200 times a second.
+    let mut pace = Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST);
     let mut outs = Vec::new();
     loop {
         let now_rev = REV.load(Ordering::Acquire);
         if now_rev != rev {
             rev = now_rev;
+            pace.wake(Instant::now()); // a change by the user runs at the short pace at once
             let want: Vec<String> = lock(rack()).inputs.iter().map(|s| s.flow.clone()).collect();
             for (i, w) in ins.iter_mut().zip(&want) {
                 if i.src != *w {
@@ -171,7 +176,7 @@ pub(crate) fn worker() {
         }
         let n = frames(&mut ins, &mut lead, Instant::now());
         if n == 0 {
-            std::thread::sleep(Duration::from_millis(5));
+            std::thread::sleep(if pace.resting(Instant::now()) { MIXER_REST } else { Duration::from_millis(5) });
             continue;
         }
         let blocks: Vec<Vec<Vec<f64>>> = ins.iter_mut().map(|i| if i.r.is_some() { i.take(n) } else { Vec::new() }).collect();
@@ -199,7 +204,9 @@ pub(crate) fn worker() {
             }
         }
         // On the wall clock (no input runs) a pass each 5 ms is enough.
-        std::thread::sleep(Duration::from_millis(if lead.at().is_some() { 2 } else { 5 }));
+        // Sound in or out keeps the short pace; at rest one pass each 20 ms.
+        let wait = pace.after(blocks.iter().any(|b| loud64(b)) || mixed.iter().any(|b| loud64(b)), Instant::now());
+        std::thread::sleep(if wait == MIXER_REST || lead.at().is_some() { wait } else { Duration::from_millis(5) });
     }
 }
 
