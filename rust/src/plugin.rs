@@ -25,10 +25,16 @@ impl Plugin for MatrixPlugin {
     }
 }
 
+/// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL flows it makes.
+///
+/// Why: the SDP and the NMOS senders tag each flow with its app, its domain and the domain's shape.
+pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "MATRIX", model: "M826", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-matrix-out"] };
+
 /// Registers the plugin, its signal path and its parameters, and starts the matrix 3 s later (the MXL engine up).
 ///
 /// Why: the Tap host calls it at its start.
 pub fn plug() {
+    wbs_plugin::shape::declare(&APP);
     wbs_plugin::register(&MatrixPlugin);
     wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
@@ -140,5 +146,12 @@ mod tests {
         set(&mut r, serde_json::json!({"xp": [3, 5], "on": false}));
         let (has, w) = on(&r, 4, "in-3");
         assert!(!has && w.contains("no input"), "taken from OUT 5: {w}");
+    }
+
+    #[test]
+    fn declares_itself() {
+        wbs_plugin::shape::declare(&super::APP);
+        let a = wbs_plugin::shape::app_of("wbs-matrix-out16").expect("wbs-matrix-out16 has its app");
+        assert_eq!((a.name, a.domain), ("MATRIX", wbs_plugin::shape::Domain::Mixers));
     }
 }
