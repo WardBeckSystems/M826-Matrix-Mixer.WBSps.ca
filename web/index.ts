@@ -1,9 +1,11 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The face of the MATRIX rack (MIXERS → MATRIX): the M826 Matrix Mixer, 16 MXL flows in × 16 out.
+ * The face of the MATRIX rack (MIXERS → MATRIX): the M826 Matrix Mixer, 16 MXL (Media eXchange Layer) flows in × 16
+ * out.
  *
- * Why: the DSP audit of 2026-12-13 (XTM.WBSps.ca#131, was MTX-1): "mix-minus feeds for remotes, press feeds, many
- * outputs from many inputs"; the model number M826 and the repo Matrix-Mixer.WBSps.ca are the user's (2026-12-13).
+ * Why: the DSP (Digital Signal Processing) audit of 2026-12-13 (XTM.WBSps.ca#131, was MTX-1): "mix-minus feeds for
+ * remotes, press feeds, many outputs from many inputs"; the model number M826 and the repository Matrix-Mixer.WBSps.ca
+ * are the user's (2026-12-13).
  * The Tap mixes (rust/); this file draws the rack and sends the clicks; matrix.ts holds the state.
  *
  * The rack, ten units wide (racks of ten):
@@ -23,22 +25,22 @@ import { openDotMenu, dotMenuOpenFrom, closeDotMenu, type DotChoice } from '../.
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 import { ELMA_GAIN } from '../../src/modules/elma-knob';
 import { racks } from '../../src/audio/engine/racks';
-import { matrix, INS, OUTS, OFF_DB, MAX_DB, MAX_MS, type MatrixPost } from './matrix';
+import { matrix, INPUTS, OUTPUTS, OFF_DECIBELS, TOP_DECIBELS, LONGEST_DELAY_MILLISECONDS, type Crosspoint, type MatrixPost } from './matrix';
 import './matrix.css';
 
-/** Escapes text for HTML. Why: flow labels and names go into innerHTML. */
-const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+/** Escapes text for HTML (HyperText Markup Language). Why: flow labels and names go into innerHTML. */
+const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 /** The model number top right. Why: the user's number for the Matrix Mixer (2026-12-13). */
 const MODEL = 'M826';
 /** The width of the screens, characters. Why: the yellow user label is 8 characters (house rule). */
-const COLS = 8;
-/** The widths an output can take. Why: mono, stereo, 5.1, 7.1, 7.1.4, 16 (think 5.1 / N ch). */
+const SCREEN_CHARACTERS = 8;
+/** The widths an output can take. Why: mono, stereo, 5.1, 7.1, 7.1.4, 16 (think 5.1 / N channels). */
 const WIDTHS = [1, 2, 4, 6, 8, 12, 16];
 
 /** Gives a level as text: OFF at the bottom. Why: the LEVEL screen and the tooltips. */
-const lvl = (db: number): string => (db <= OFF_DB ? 'OFF' : `${db > 0 ? '+' : ''}${db.toFixed(1)} DB`);
-/** Gives a knob angle (−135° … +135°) of `v` in lo … hi. Why: the knob shows the value of the Tap. */
-const rot = (v: number, lo: number, hi: number): number => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 270 - 135;
+const levelText = (decibels: number): string => (decibels <= OFF_DECIBELS ? 'OFF' : `${decibels > 0 ? '+' : ''}${decibels.toFixed(1)} DB`);
+/** Gives a knob angle (−135° … +135°) of `value` in `lowest` … `highest`. Why: the knob shows the value of the Tap. */
+const knobAngle = (value: number, lowest: number, highest: number): number => ((Math.max(lowest, Math.min(highest, value)) - lowest) / (highest - lowest)) * 270 - 135;
 /** Gives ' ir-idle' without the Tap. Why: without the Tap, the controls do nothing and the rack is dim. */
 const idle = (): string => (matrix.online ? '' : ' ir-idle');
 /** Gives the head of a module. Why: every module of the rack carries the brand and M826. */
@@ -48,12 +50,12 @@ const bar = (key: string): string => `<i class="mtx-bar" data-mtx-bar="${key}"><
 
 /** Gives one INPUTS module, inputs `from` … `from + 7`. */
 function inputsHtml(from: number): string {
-  const lines = Array.from({ length: 8 }, (_, k) => {
-    const i = matrix.m.inputs[from - 1 + k]!;
-    const name = !matrix.online ? 'NO TAP' : i.flow ? (i.label || i.flow) : `IN ${i.n}`;
-    return `<div class="mtx-line"><span class="mtx-num">${i.n}</span>
-      <span class="mtx-screen" data-mtx-in="${i.n}" role="button" tabindex="0" title="${esc(i.flow ? `IN ${i.n}: ${i.flow}${i.channels ? `, ${i.channels} ch` : ''}; click to pick` : `IN ${i.n}: click to pick a flow`)}">${dotName(name, COLS, '', i.flow ? 'green' : 'red')}</span>
-      ${bar(`i${i.n}`)}</div>`;
+  const lines = Array.from({ length: 8 }, (_, line) => {
+    const input = matrix.state.inputs[from - 1 + line]!;
+    const name = !matrix.online ? 'NO TAP' : input.flow ? (input.label || input.flow) : `IN ${input.n}`;
+    return `<div class="mtx-line"><span class="mtx-num">${input.n}</span>
+      <span class="mtx-screen" data-mtx-in="${input.n}" role="button" tabindex="0" title="${escapeHtml(input.flow ? `IN ${input.n}: ${input.flow}${input.channels ? `, ${input.channels} ch` : ''}; click to pick` : `IN ${input.n}: click to pick a flow`)}">${dotName(name, SCREEN_CHARACTERS, '', input.flow ? 'green' : 'red')}</span>
+      ${bar(`i${input.n}`)}</div>`;
   }).join('');
   return `<section class="wbs-mod mtx-mod mtx-io${idle()}" aria-label="M826 inputs ${from}-${from + 7}">${top}
     <div class="wbs-mod-grp" data-title="INPUTS">${lines}</div>
@@ -62,164 +64,167 @@ function inputsHtml(from: number): string {
 
 /** Gives one OUTPUTS module, outputs `from` … `from + 3`. */
 function outputsHtml(from: number): string {
-  const lines = Array.from({ length: 4 }, (_, k) => {
-    const o = matrix.m.outputs[from - 1 + k]!;
-    const live = matrix.m.xp.some((row, i) => row[o.n - 1]?.on && matrix.m.inputs[i]?.flow);
-    return `<div class="wbs-mod-grp mtx-out" data-title="OUT ${o.n}">
-      <span class="mtx-screen" data-mtx-name="${o.n}" role="button" tabindex="0" title="${esc(`${o.name}: the flow ${o.flow}; click to type a name`)}">${dotName(o.name, COLS, '', 'yellow')}</span>
-      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${o.n}" role="button" tabindex="0" title="${esc(`${o.channels} channels: click to pick`)}">${dotName(`${o.channels} CH`, COLS, '', live ? 'green' : 'red')}</span>${bar(`o${o.n}`)}</div>
+  const lines = Array.from({ length: 4 }, (_, line) => {
+    const output = matrix.state.outputs[from - 1 + line]!;
+    const live = matrix.state.xp.some((row, input) => row[output.n - 1]?.on && matrix.state.inputs[input]?.flow);
+    return `<div class="wbs-mod-grp mtx-out" data-title="OUT ${output.n}">
+      <span class="mtx-screen" data-mtx-name="${output.n}" role="button" tabindex="0" title="${escapeHtml(`${output.name}: the flow ${output.flow}; click to type a name`)}">${dotName(output.name, SCREEN_CHARACTERS, '', 'yellow')}</span>
+      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${output.n}" role="button" tabindex="0" title="${escapeHtml(`${output.channels} channels: click to pick`)}">${dotName(`${output.channels} CH`, SCREEN_CHARACTERS, '', live ? 'green' : 'red')}</span>${bar(`o${output.n}`)}</div>
     </div>`;
   }).join('');
   return `<section class="wbs-mod mtx-mod mtx-io${idle()}" aria-label="M826 outputs ${from}-${from + 3}">${top}${lines}
     <div class="wbs-mod-does">OUT ${from}-${from + 3}</div></section>`;
 }
 
-/** Gives an Elma knob for `k` (level | delay). Why: LEVEL and DELAY of the selected crosspoint. */
-const knob = (k: 'level' | 'delay', v: number, lo: number, hi: number, step: number, label: string): string =>
-  `<div class="mtx-knob"><div class="wr-pan" style="--rot:${rot(v, lo, hi)}deg">${ELMA_GAIN}
-    <input type="range" class="wr-mix-pan" data-mtx-knob="${k}" min="${lo}" max="${hi}" step="${step}" value="${v}" aria-label="${label}" title="${label} (double-click: ${k === 'level' ? '0 dB' : '0 ms'})"${matrix.online ? '' : ' disabled'}></div>
+/** Gives an Elma knob for `kind` (level | delay). Why: LEVEL and DELAY of the selected crosspoint. */
+const knob = (kind: 'level' | 'delay', value: number, lowest: number, highest: number, step: number, label: string): string =>
+  `<div class="mtx-knob"><div class="wr-pan" style="--rot:${knobAngle(value, lowest, highest)}deg">${ELMA_GAIN}
+    <input type="range" class="wr-mix-pan" data-mtx-knob="${kind}" min="${lowest}" max="${highest}" step="${step}" value="${value}" aria-label="${label}" title="${label} (double-click: ${kind === 'level' ? '0 dB' : '0 ms'})"${matrix.online ? '' : ' disabled'}></div>
     <span class="mtx-lbl">${label}</span></div>`;
 
 /** Gives the MATRIX module (four units): the grid and the selected crosspoint. */
-function gridHtml(sel: [number, number]): string {
-  const [si, so] = sel;
-  const head = `<span></span>${Array.from({ length: OUTS }, (_, o) => `<span class="mtx-silk${o + 1 === so ? ' on' : ''}">${o + 1}</span>`).join('')}`;
-  const rows = Array.from({ length: INS }, (_, i) => `<span class="mtx-silk${i + 1 === si ? ' on' : ''}">${i + 1}</span>${Array.from({ length: OUTS }, (_, o) => {
-    const x = matrix.m.xp[i]![o]!;
-    const t = `IN ${i + 1} › OUT ${o + 1}: ${x.on ? 'ON' : 'off'}, ${lvl(x.db)}${x.ms > 0 ? `, ${x.ms.toFixed(1)} ms` : ''}`;
-    return `<button type="button" class="mtx-xp${x.on ? ' lit' : ''}${i + 1 === si && o + 1 === so ? ' sel' : ''}${x.ms > 0 ? ' late' : ''}" data-mtx-xp="${i + 1},${o + 1}" aria-pressed="${x.on}" title="${esc(t)}"></button>`;
+function gridHtml(selected: [number, number]): string {
+  const [selectedInput, selectedOutput] = selected;
+  const head = `<span></span>${Array.from({ length: OUTPUTS }, (_, output) => `<span class="mtx-silk${output + 1 === selectedOutput ? ' on' : ''}">${output + 1}</span>`).join('')}`;
+  const rows = Array.from({ length: INPUTS }, (_, input) => `<span class="mtx-silk${input + 1 === selectedInput ? ' on' : ''}">${input + 1}</span>${Array.from({ length: OUTPUTS }, (_, output) => {
+    const crosspoint = matrix.state.xp[input]![output]!;
+    const title = `IN ${input + 1} › OUT ${output + 1}: ${crosspoint.on ? 'ON' : 'off'}, ${levelText(crosspoint.db)}${crosspoint.ms > 0 ? `, ${crosspoint.ms.toFixed(1)} ms` : ''}`;
+    return `<button type="button" class="mtx-xp${crosspoint.on ? ' lit' : ''}${input + 1 === selectedInput && output + 1 === selectedOutput ? ' sel' : ''}${crosspoint.ms > 0 ? ' late' : ''}" data-mtx-xp="${input + 1},${output + 1}" aria-pressed="${crosspoint.on}" title="${escapeHtml(title)}"></button>`;
   }).join('')}`).join('');
-  const x = matrix.m.xp[si - 1]![so - 1]!;
+  const crosspoint = matrix.state.xp[selectedInput - 1]![selectedOutput - 1]!;
   return `<section class="wbs-mod mtx-mod mtx-grid-mod${idle()}" data-rack-units="4" style="--rack-units:4" aria-label="M826 Matrix Mixer">${top}
     <div class="mtx-grid" role="grid" aria-label="crosspoints, inputs down, outputs across">${head}${rows}</div>
     <div class="mtx-sel">
-      <div class="wbs-mod-grp" data-title="CROSSPOINT">${dotName(`${si}>${so}`, COLS, '', x.on ? 'green' : 'red')}
-        <button type="button" class="wbs-key${x.on ? ' active' : ''}" data-mtx-on aria-pressed="${x.on}" title="ON: the input in the output">ON</button></div>
-      <div class="wbs-mod-grp" data-title="LEVEL"><span class="mtx-screen" data-mtx-type="level" role="button" tabindex="0" title="click to type the level, dB">${dotName(lvl(x.db), COLS)}</span>${knob('level', x.db, OFF_DB, MAX_DB, 0.5, 'LEVEL')}</div>
-      <div class="wbs-mod-grp" data-title="DELAY"><span class="mtx-screen" data-mtx-type="delay" role="button" tabindex="0" title="click to type the delay, ms">${dotName(`${x.ms.toFixed(1)} MS`, COLS)}</span>${knob('delay', x.ms, 0, MAX_MS, 0.5, 'DELAY')}</div>
+      <div class="wbs-mod-grp" data-title="CROSSPOINT">${dotName(`${selectedInput}>${selectedOutput}`, SCREEN_CHARACTERS, '', crosspoint.on ? 'green' : 'red')}
+        <button type="button" class="wbs-key${crosspoint.on ? ' active' : ''}" data-mtx-on aria-pressed="${crosspoint.on}" title="ON: the input in the output">ON</button></div>
+      <div class="wbs-mod-grp" data-title="LEVEL"><span class="mtx-screen" data-mtx-type="level" role="button" tabindex="0" title="click to type the level, dB">${dotName(levelText(crosspoint.db), SCREEN_CHARACTERS)}</span>${knob('level', crosspoint.db, OFF_DECIBELS, TOP_DECIBELS, 0.5, 'LEVEL')}</div>
+      <div class="wbs-mod-grp" data-title="DELAY"><span class="mtx-screen" data-mtx-type="delay" role="button" tabindex="0" title="click to type the delay, ms">${dotName(`${crosspoint.ms.toFixed(1)} MS`, SCREEN_CHARACTERS)}</span>${knob('delay', crosspoint.ms, 0, LONGEST_DELAY_MILLISECONDS, 0.5, 'DELAY')}</div>
       <div class="wbs-mod-grp mtx-presets" data-title="PRESET">
         <button type="button" class="wbs-key" data-mtx-preset="mixminus" title="MIX-MINUS: each output gets every input but its own (the delays stay)">MIX-MINUS</button>
         <button type="button" class="wbs-key" data-mtx-preset="diagonal" title="1:1: each output gets its own input">1:1</button>
         <button type="button" class="wbs-key" data-mtx-preset="clear" title="CLEAR: every crosspoint off">CLEAR</button>
       </div>
     </div>
-    ${matrix.m.error ? `<div class="mtx-error" title="${esc(matrix.m.error)}">${dotName(matrix.m.error.toUpperCase(), 24, '', 'red')}</div>` : ''}
+    ${matrix.state.error ? `<div class="mtx-error" title="${escapeHtml(matrix.state.error)}">${dotName(matrix.state.error.toUpperCase(), 24, '', 'red')}</div>` : ''}
     <div class="wbs-mod-does">MATRIX MIXER</div></section>`;
 }
 
-/** The MATRIX rack view. Why: the XTM mounts one view for each rack. */
+/** The input range element of a knob under an event, if any. Why: the input, change and double-click handlers. */
+const knobOf = (event: Event): HTMLInputElement | null => (event.target as HTMLElement).closest<HTMLInputElement>('input[data-mtx-knob]');
+
+/** The MATRIX rack view. Why: the XTM (Ward-Beck XTM console) mounts one view for each rack. */
 export class MatrixView {
   /** The selected crosspoint, [in, out] from 1. */
-  private sel: [number, number] = [1, 1];
+  private selected: [number, number] = [1, 1];
   /** True while a knob is held: the rack is not drawn again. */
   private held = false;
-  /** The time of the last POST of each knob, ms. */
+  /** The time of the last POST of each knob, milliseconds. */
   private last = new Map<string, number>();
 
-  constructor(private el: HTMLElement) {}
+  constructor(private element: HTMLElement) {}
 
   /** Connects the view to the state and sets the handlers. Why: the XTM calls it once. */
   build(): this {
     matrix.onChange(() => this.render());
     matrix.onLevels(() => this.levels());
-    matrix.watch(this.el);
-    racks.watch(this.el); // The input lists need the MXL flows.
+    matrix.watch(this.element);
+    racks.watch(this.element); // The input lists need the MXL flows.
     this.render();
-    this.el.addEventListener('click', (e) => this.click(e));
-    this.el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).matches('[role="button"]')) this.click(e); });
-    this.el.addEventListener('input', (e) => { const r = (e.target as HTMLElement).closest<HTMLInputElement>('input[data-mtx-knob]'); if (r) this.knob(r, false); });
-    this.el.addEventListener('change', (e) => { const r = (e.target as HTMLElement).closest<HTMLInputElement>('input[data-mtx-knob]'); if (r) this.knob(r, true); });
-    this.el.addEventListener('dblclick', (e) => { const r = (e.target as HTMLElement).closest<HTMLInputElement>('input[data-mtx-knob]'); if (r) { r.value = '0'; this.knob(r, true); } });
-    this.el.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('input[data-mtx-knob]')) this.held = true; });
-    for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, () => { if (this.held) { this.held = false; this.render(); } });
+    this.element.addEventListener('click', (event) => this.click(event));
+    this.element.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && (event.target as HTMLElement).matches('[role="button"]')) this.click(event); });
+    this.element.addEventListener('input', (event) => { const range = knobOf(event); if (range) this.knob(range, false); });
+    this.element.addEventListener('change', (event) => { const range = knobOf(event); if (range) this.knob(range, true); });
+    this.element.addEventListener('dblclick', (event) => { const range = knobOf(event); if (range) { range.value = '0'; this.knob(range, true); } });
+    this.element.addEventListener('pointerdown', (event) => { if ((event.target as HTMLElement).closest('input[data-mtx-knob]')) this.held = true; });
+    for (const eventName of ['pointerup', 'pointercancel'] as const) window.addEventListener(eventName, () => { if (this.held) { this.held = false; this.render(); } });
     return this;
   }
 
   /** Draws the rack again, except while a knob is held or a list or keyboard is open. Why: either would close. */
   private render(): void {
     if (this.held || document.querySelector('.dm-menu, .dm-kbd')) return;
-    this.el.innerHTML = `<div class="wbs-bay ir-bay mtx-bay">${inputsHtml(1)}${inputsHtml(9)}${gridHtml(this.sel)}${[1, 5, 9, 13].map(outputsHtml).join('')}</div>`;
+    this.element.innerHTML = `<div class="wbs-bay ir-bay mtx-bay">${inputsHtml(1)}${inputsHtml(9)}${gridHtml(this.selected)}${[1, 5, 9, 13].map(outputsHtml).join('')}</div>`;
     this.levels();
   }
 
-  /** Moves the level bars (−60 … 0 dBFS). Why: they change every poll; a paint is cheaper than a drawing. */
+  /** Moves the level bars (−60 … 0 decibels full scale). Why: they change every poll; a paint is cheaper than a drawing. */
   private levels(): void {
-    const put = (key: string, db: number) => this.el.querySelector<HTMLElement>(`[data-mtx-bar="${key}"]`)?.style.setProperty('--lvl', (matrix.online ? Math.max(0, Math.min(1, (db + 60) / 60)) : 0).toFixed(3));
-    matrix.m.inputs.forEach((i) => put(`i${i.n}`, i.flow ? i.dbfs : -120));
-    matrix.m.outputs.forEach((o) => put(`o${o.n}`, o.dbfs));
+    const put = (key: string, decibels: number) => this.element.querySelector<HTMLElement>(`[data-mtx-bar="${key}"]`)?.style.setProperty('--lvl', (matrix.online ? Math.max(0, Math.min(1, (decibels + 60) / 60)) : 0).toFixed(3));
+    matrix.state.inputs.forEach((input) => put(`i${input.n}`, input.flow ? input.dbfs : -120));
+    matrix.state.outputs.forEach((output) => put(`o${output.n}`, output.dbfs));
   }
 
   /** Sends a change of the selected crosspoint. Why: the keys, the knobs and the typed values all set it. */
-  private setSel(change: { on?: boolean; db?: number; ms?: number }): void {
-    matrix.set({ xp: this.sel, ...change } as MatrixPost);
+  private setSelected(change: Partial<Crosspoint>): void {
+    matrix.set({ xp: this.selected, ...change } as MatrixPost);
   }
 
   /** Turns a knob at once and sends its value about 15 times a second (always on release). Why: no POST per pixel. */
-  private knob(r: HTMLInputElement, done: boolean): void {
-    const k = r.dataset.mtxKnob as 'level' | 'delay', v = +r.value;
-    r.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${k === 'level' ? rot(v, OFF_DB, MAX_DB) : rot(v, 0, MAX_MS)}deg`);
+  private knob(range: HTMLInputElement, done: boolean): void {
+    const kind = range.dataset.mtxKnob as 'level' | 'delay', value = +range.value;
+    range.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${kind === 'level' ? knobAngle(value, OFF_DECIBELS, TOP_DECIBELS) : knobAngle(value, 0, LONGEST_DELAY_MILLISECONDS)}deg`);
     const now = performance.now();
-    if (!done && now - (this.last.get(k) ?? 0) < 66) return;
-    this.last.set(k, now);
-    this.setSel(k === 'level' ? { db: v } : { ms: v });
+    if (!done && now - (this.last.get(kind) ?? 0) < 66) return;
+    this.last.set(kind, now);
+    this.setSelected(kind === 'level' ? { db: value } : { ms: value });
     if (done) this.render();
   }
 
   /** Opens a dot menu from `anchor`, or closes it when it is open from there. */
-  private menu(e: Event, anchor: HTMLElement, choices: DotChoice[], now: string, pick: (v: string) => void, label: string): void {
-    e.preventDefault();
+  private menu(event: Event, anchor: HTMLElement, choices: DotChoice[], now: string, pick: (value: string) => void, label: string): void {
+    event.preventDefault();
     if (dotMenuOpenFrom(anchor)) { closeDotMenu(); return; }
     openDotMenu(anchor, choices, now, pick, undefined, label);
   }
 
   /** Handles a click (or Enter / Space). Why: one listener serves the whole rack, after each drawing. */
-  private click(e: Event): void {
+  private click(event: Event): void {
     if (!matrix.online) return;
-    const t = e.target as HTMLElement;
-    const at = (s: string) => t.closest<HTMLElement>(s);
-    const xp = at('[data-mtx-xp]');
-    if (xp) {
-      const [i, o] = xp.dataset.mtxXp!.split(',').map(Number) as [number, number];
-      this.sel = [i, o];
-      matrix.set({ xp: [i, o], on: !matrix.m.xp[i - 1]![o - 1]!.on });
+    const target = event.target as HTMLElement;
+    const at = (selector: string) => target.closest<HTMLElement>(selector);
+    const crosspointKey = at('[data-mtx-xp]');
+    if (crosspointKey) {
+      const [input, output] = crosspointKey.dataset.mtxXp!.split(',').map(Number) as [number, number];
+      this.selected = [input, output];
+      matrix.set({ xp: [input, output], on: !matrix.state.xp[input - 1]![output - 1]!.on });
       this.render();
       return;
     }
-    const x = matrix.m.xp[this.sel[0] - 1]![this.sel[1] - 1]!;
-    if (at('[data-mtx-on]')) { this.setSel({ on: !x.on }); this.render(); return; }
-    const p = at('[data-mtx-preset]');
-    if (p) { matrix.set({ preset: p.dataset.mtxPreset as 'mixminus' }); return; }
-    const ty = at('[data-mtx-type]');
-    if (ty) {
-      const lv = ty.dataset.mtxType === 'level';
-      openDotKeyboard({ title: `${this.sel[0]}>${this.sel[1]} ${lv ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: lv ? String(x.db) : String(x.ms), max: 7, done: (v) => {
-        const n = v.trim() === 'OFF' ? OFF_DB : parseFloat(v);
-        if (!Number.isFinite(n)) return;
-        this.setSel(lv ? { db: Math.max(OFF_DB, Math.min(MAX_DB, n)) } : { ms: Math.max(0, Math.min(MAX_MS, n)) });
+    const crosspoint = matrix.state.xp[this.selected[0] - 1]![this.selected[1] - 1]!;
+    if (at('[data-mtx-on]')) { this.setSelected({ on: !crosspoint.on }); this.render(); return; }
+    const presetKey = at('[data-mtx-preset]');
+    if (presetKey) { matrix.set({ preset: presetKey.dataset.mtxPreset as 'mixminus' }); return; }
+    const typeScreen = at('[data-mtx-type]');
+    if (typeScreen) {
+      const isLevel = typeScreen.dataset.mtxType === 'level';
+      openDotKeyboard({ title: `${this.selected[0]}>${this.selected[1]} ${isLevel ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: isLevel ? String(crosspoint.db) : String(crosspoint.ms), max: 7, done: (typed) => {
+        const number = typed.trim() === 'OFF' ? OFF_DECIBELS : parseFloat(typed);
+        if (!Number.isFinite(number)) return;
+        this.setSelected(isLevel ? { db: Math.max(OFF_DECIBELS, Math.min(TOP_DECIBELS, number)) } : { ms: Math.max(0, Math.min(LONGEST_DELAY_MILLISECONDS, number)) });
         this.render();
       } });
       return;
     }
-    const inp = at('[data-mtx-in]');
-    if (inp) {
-      const n = +inp.dataset.mtxIn!;
+    const inputScreen = at('[data-mtx-in]');
+    if (inputScreen) {
+      const input = +inputScreen.dataset.mtxIn!;
       // No output of the matrix in its own input list: that would be a loop.
-      const choices: DotChoice[] = [{ value: '', label: `IN ${n} NONE` }, ...racks.flows
-        .filter((f) => !f.id.startsWith('wbs-matrix-out') && f.rate === 48000)
-        .map((f) => ({ value: f.id, label: `${f.label || f.id} (${f.channels})`, title: f.id }))];
-      this.menu(e, inp, choices, matrix.m.inputs[n - 1]!.flow, (v) => matrix.set({ in: n, flow: v }), `IN ${n} input`);
+      const choices: DotChoice[] = [{ value: '', label: `IN ${input} NONE` }, ...racks.flows
+        .filter((flow) => !flow.id.startsWith('wbs-matrix-out') && flow.rate === 48000)
+        .map((flow) => ({ value: flow.id, label: `${flow.label || flow.id} (${flow.channels})`, title: flow.id }))];
+      this.menu(event, inputScreen, choices, matrix.state.inputs[input - 1]!.flow, (flow) => matrix.set({ in: input, flow }), `IN ${input} input`);
       return;
     }
-    const nm = at('[data-mtx-name]');
-    if (nm) {
-      const n = +nm.dataset.mtxName!;
-      openDotKeyboard({ title: `M826 OUT ${n} NAME`, value: matrix.m.outputs[n - 1]!.name, max: COLS, done: (v) => matrix.set({ out: n, name: v.trim() || `OUT ${n}` }) });
+    const nameScreen = at('[data-mtx-name]');
+    if (nameScreen) {
+      const output = +nameScreen.dataset.mtxName!;
+      openDotKeyboard({ title: `M826 OUT ${output} NAME`, value: matrix.state.outputs[output - 1]!.name, max: SCREEN_CHARACTERS, done: (typed) => matrix.set({ out: output, name: typed.trim() || `OUT ${output}` }) });
       return;
     }
-    const w = at('[data-mtx-width]');
-    if (w) {
-      const n = +w.dataset.mtxWidth!;
-      this.menu(e, w, WIDTHS.map((c) => ({ value: String(c), label: `${c} CH` })), String(matrix.m.outputs[n - 1]!.channels), (v) => matrix.set({ out: n, channels: +v }), `OUT ${n} width`);
+    const widthScreen = at('[data-mtx-width]');
+    if (widthScreen) {
+      const output = +widthScreen.dataset.mtxWidth!;
+      this.menu(event, widthScreen, WIDTHS.map((width) => ({ value: String(width), label: `${width} CH` })), String(matrix.state.outputs[output - 1]!.channels), (width) => matrix.set({ out: output, channels: +width }), `OUT ${output} width`);
     }
   }
 }

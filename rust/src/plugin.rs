@@ -21,16 +21,18 @@ impl Plugin for MatrixPlugin {
         (path == "/api/matrix").then(|| Ok(json_reply(&crate::status())))
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/matrix").then(|| loads_obj(body).and_then(|d| crate::post(&d)).map(|v| json_reply(&v)))
+        (path == "/api/matrix").then(|| loads_obj(body).and_then(|body| crate::post(&body)).map(|reply| json_reply(&reply)))
     }
 }
 
-/// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL flows it makes.
+/// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL (Media eXchange
+/// Layer) flows it makes.
 ///
-/// Why: the SDP and the NMOS senders tag each flow with its app, its domain and the domain's shape.
+/// Why: the SDP (Session Description Protocol) and the NMOS (Networked Media Open Specifications) senders tag each
+/// flow with its app, its domain and the domain's shape.
 pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "MATRIX", model: "M826", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-matrix-out"] };
 
-/// Registers the plugin, its signal path and its parameters, and starts the matrix 3 s later (the MXL engine up).
+/// Registers the plugin, its signal path and its parameters, and starts the matrix 3 seconds later (the MXL engine up).
 ///
 /// Why: the Tap host calls it at its start.
 pub fn plug() {
@@ -46,75 +48,84 @@ pub fn plug() {
 
 /// Gives the hop of output flow `flow`: the inputs on it, each with its level and delay. Why: the signal map traces it.
 fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
-    let o = (0..crate::OUTS).find(|&o| crate::out_flow(o) == flow)?;
-    hop_in(&crate::status(), o)
+    let output = (0..crate::OUTPUTS).find(|&output| crate::output_flow(output) == flow)?;
+    hop_in(&crate::status(), output)
 }
 
-/// Gives the hop of output `o` (0 …) from the state `st` (the GET /api/matrix answer). Why: `hop` reads the live
-/// rack, the tests a rack of their own.
-fn hop_in(st: &serde_json::Value, o: usize) -> Option<wbs_plugin::path::Hop> {
+/// Gives the hop of output `output` (0 …) from the state `status` (the GET /api/matrix answer). Why: `hop` reads the
+/// live rack, the tests a rack of their own.
+fn hop_in(status: &serde_json::Value, output: usize) -> Option<wbs_plugin::path::Hop> {
     use wbs_plugin::path::Hop;
-    let mut h = Hop::new();
+    let mut hop = Hop::new();
     let mut parts = Vec::new();
-    for (i, inp) in st["inputs"].as_array()?.iter().enumerate() {
-        let f = inp["flow"].as_str().unwrap_or("");
-        let x = &st["xp"][i][o];
-        if f.is_empty() || !x["on"].as_bool().unwrap_or(false) {
+    for (input, state) in status["inputs"].as_array()?.iter().enumerate() {
+        let flow = state["flow"].as_str().unwrap_or("");
+        let crosspoint = &status["xp"][input][output];
+        if flow.is_empty() || !crosspoint["on"].as_bool().unwrap_or(false) {
             continue;
         }
-        h = h.flow(f.to_string());
-        let db = x["db"].as_f64().unwrap_or(0.0);
-        let ms = x["ms"].as_f64().unwrap_or(0.0);
-        parts.push(format!("IN {}: {}{}", i + 1, if db <= crate::OFF_DB { "OFF".into() } else { format!("{db:+.1} dB") }, if ms > 0.0 { format!(", {ms:.1} ms") } else { String::new() }));
+        hop = hop.flow(flow.to_string());
+        let decibels = crosspoint["db"].as_f64().unwrap_or(0.0);
+        let milliseconds = crosspoint["ms"].as_f64().unwrap_or(0.0);
+        parts.push(format!(
+            "IN {}: {}{}",
+            input + 1,
+            if decibels <= crate::OFF_DECIBELS { "OFF".into() } else { format!("{decibels:+.1} dB") },
+            if milliseconds > 0.0 { format!(", {milliseconds:.1} ms") } else { String::new() }
+        ));
     }
-    let name = st["outputs"][o]["name"].as_str().unwrap_or("").to_string();
+    let name = status["outputs"][output]["name"].as_str().unwrap_or("").to_string();
     if parts.is_empty() {
-        return Some(h.step(format!("M826 {name}: no input")).idle());
+        return Some(hop.step(format!("M826 {name}: no input")).idle());
     }
-    Some(h.step(parts.join("; ")).step(format!("M826 matrix onto {name}")))
+    Some(hop.step(parts.join("; ")).step(format!("M826 matrix onto {name}")))
 }
 
 /// Gives the parameters: each crosspoint's ON, LEVEL and DELAY, each input's flow, each output's name and width, and
-/// PRESET. Why: IS-12, IS-07, RPC, the Stream Deck and LOGIC reach every control.
+/// PRESET. Why: IS-12, IS-07, RPC (Remote Procedure Call), the Stream Deck and LOGIC reach every control.
 pub fn params() -> Vec<wbs_plugin::params::Param> {
     use wbs_plugin::params::Param;
-    const M: &str = "matrix";
-    const A: &str = "/api/matrix";
-    let mut v = vec![Param::options(M, "matrix/preset", "M826 · PRESET", &["mixminus", "diagonal", "clear"]).write(A, r#"{"preset": $v}"#).on_air()];
-    for i in 1..=crate::INS {
-        v.push(Param::text(M, format!("matrix/in/{i}"), format!("M826 IN {i} · INPUT")).read(A, format!("/inputs/{}/flow", i - 1)).write(A, format!(r#"{{"in": {i}, "flow": $v}}"#)).on_air());
+    const MODULE: &str = "matrix";
+    const ROUTE: &str = "/api/matrix";
+    let mut parameters = vec![Param::options(MODULE, "matrix/preset", "M826 · PRESET", &["mixminus", "diagonal", "clear"]).write(ROUTE, r#"{"preset": $v}"#).on_air()];
+    for input in 1..=crate::INPUTS {
+        parameters.push(Param::text(MODULE, format!("matrix/in/{input}"), format!("M826 IN {input} · INPUT")).read(ROUTE, format!("/inputs/{}/flow", input - 1)).write(ROUTE, format!(r#"{{"in": {input}, "flow": $v}}"#)).on_air());
     }
-    for o in 1..=crate::OUTS {
-        v.push(Param::text(M, format!("matrix/out/{o}/name"), format!("M826 OUT {o} · NAME")).read(A, format!("/outputs/{}/name", o - 1)).write(A, format!(r#"{{"out": {o}, "name": $v}}"#)));
-        v.push(Param::number(M, format!("matrix/out/{o}/channels"), format!("M826 OUT {o} · CHANNELS"), 1.0, crate::MAX_OUT_CH as f64, "", 1.0).read(A, format!("/outputs/{}/channels", o - 1)).write(A, format!(r#"{{"out": {o}, "channels": $v}}"#)));
+    for output in 1..=crate::OUTPUTS {
+        parameters.push(Param::text(MODULE, format!("matrix/out/{output}/name"), format!("M826 OUT {output} · NAME")).read(ROUTE, format!("/outputs/{}/name", output - 1)).write(ROUTE, format!(r#"{{"out": {output}, "name": $v}}"#)));
+        parameters.push(
+            Param::number(MODULE, format!("matrix/out/{output}/channels"), format!("M826 OUT {output} · CHANNELS"), 1.0, crate::MOST_OUTPUT_CHANNELS as f64, "", 1.0)
+                .read(ROUTE, format!("/outputs/{}/channels", output - 1))
+                .write(ROUTE, format!(r#"{{"out": {output}, "channels": $v}}"#)),
+        );
     }
-    for i in 1..=crate::INS {
-        for o in 1..=crate::OUTS {
-            let (p, l, r) = (format!("matrix/{i}/{o}"), format!("M826 {i}→{o}"), format!("/xp/{}/{}", i - 1, o - 1));
-            let w = |k: &str| format!(r#"{{"xp": [{i}, {o}], "{k}": $v}}"#);
-            v.push(Param::boolean(M, format!("{p}/on"), format!("{l} · ON")).read(A, format!("{r}/on")).write(A, w("on")).on_air());
-            v.push(Param::number(M, format!("{p}/level"), format!("{l} · LEVEL"), crate::OFF_DB, crate::MAX_DB, "dB", 0.1).read(A, format!("{r}/db")).write(A, w("db")).on_air());
-            v.push(Param::number(M, format!("{p}/delay"), format!("{l} · DELAY"), 0.0, crate::MAX_MS, "ms", 0.1).read(A, format!("{r}/ms")).write(A, w("ms")).on_air());
+    for input in 1..=crate::INPUTS {
+        for output in 1..=crate::OUTPUTS {
+            let (path, label, pointer) = (format!("matrix/{input}/{output}"), format!("M826 {input}→{output}"), format!("/xp/{}/{}", input - 1, output - 1));
+            let body = |key: &str| format!(r#"{{"xp": [{input}, {output}], "{key}": $v}}"#);
+            parameters.push(Param::boolean(MODULE, format!("{path}/on"), format!("{label} · ON")).read(ROUTE, format!("{pointer}/on")).write(ROUTE, body("on")).on_air());
+            parameters.push(Param::number(MODULE, format!("{path}/level"), format!("{label} · LEVEL"), crate::OFF_DECIBELS, crate::TOP_DECIBELS, "dB", 0.1).read(ROUTE, format!("{pointer}/db")).write(ROUTE, body("db")).on_air());
+            parameters.push(Param::number(MODULE, format!("{path}/delay"), format!("{label} · DELAY"), 0.0, crate::LONGEST_DELAY_MILLISECONDS, "ms", 0.1).read(ROUTE, format!("{pointer}/ms")).write(ROUTE, body("ms")).on_air());
         }
     }
-    v
+    parameters
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn every_parameter_reads_a_value_and_its_body_parses() {
-        let st = crate::status();
-        for p in super::params() {
-            if let Some((_, ptr)) = p.get.as_ref() {
-                assert!(st.pointer(ptr).is_some(), "{} reads nothing at {ptr}", p.path);
+        let status = crate::status();
+        for parameter in super::params() {
+            if let Some((_, pointer)) = parameter.get.as_ref() {
+                assert!(status.pointer(pointer).is_some(), "{} reads nothing at {pointer}", parameter.path);
             }
-            let probe = match &p.kind {
-                wbs_plugin::params::Kind::Enum(o) => serde_json::json!(o[0]),
+            let probe = match &parameter.kind {
+                wbs_plugin::params::Kind::Enum(options) => serde_json::json!(options[0]),
                 wbs_plugin::params::Kind::Text => serde_json::json!(""),
                 _ => serde_json::json!(0),
             };
-            p.body(&probe).unwrap_or_else(|e| panic!("{e}"));
+            parameter.body(&probe).unwrap_or_else(|body_error| panic!("{body_error}"));
         }
     }
 
@@ -123,35 +134,35 @@ mod tests {
     #[test]
     fn the_path_follows_what_is_added_and_taken() {
         use wbs_plugin::path::Input;
-        let mut r = crate::Rack::new();
-        let set = |r: &mut crate::Rack, v: serde_json::Value| crate::apply(r, v.as_object().unwrap()).unwrap();
-        let on = |r: &crate::Rack, o: usize, src: &str| {
-            let h = super::hop_in(&crate::status_of(r), o).unwrap();
-            (h.inputs.contains(&Input::Flow(src.into())), format!("{h:?}"))
+        let mut rack = crate::Rack::new();
+        let set = |rack: &mut crate::Rack, body: serde_json::Value| crate::apply(rack, body.as_object().unwrap()).unwrap();
+        let on = |rack: &crate::Rack, output: usize, source: &str| {
+            let hop = super::hop_in(&crate::status_of(rack), output).unwrap();
+            (hop.inputs.contains(&Input::Flow(source.into())), format!("{hop:?}"))
         };
-        set(&mut r, serde_json::json!({"preset": "clear"}));
-        set(&mut r, serde_json::json!({"in": 3, "flow": "in-3"}));
-        let (has, w) = on(&r, 4, "in-3");
-        assert!(!has && w.contains("no input"), "IN 3 on no output yet: {w}");
+        set(&mut rack, serde_json::json!({"preset": "clear"}));
+        set(&mut rack, serde_json::json!({"in": 3, "flow": "in-3"}));
+        let (has, written) = on(&rack, 4, "in-3");
+        assert!(!has && written.contains("no input"), "IN 3 on no output yet: {written}");
         // added to OUT 5
-        set(&mut r, serde_json::json!({"xp": [3, 5], "on": true, "db": -6.0}));
-        let (has, w) = on(&r, 4, "in-3");
-        assert!(has && w.contains("IN 3: -6.0 dB"), "added to OUT 5: {w}");
-        assert!(!on(&r, 3, "in-3").0, "only OUT 5");
+        set(&mut rack, serde_json::json!({"xp": [3, 5], "on": true, "db": -6.0}));
+        let (has, written) = on(&rack, 4, "in-3");
+        assert!(has && written.contains("IN 3: -6.0 dB"), "added to OUT 5: {written}");
+        assert!(!on(&rack, 3, "in-3").0, "only OUT 5");
         // its level is on the path too
-        set(&mut r, serde_json::json!({"xp": [3, 5], "db": 0.0, "ms": 10.0}));
-        let (_, w2) = on(&r, 4, "in-3");
-        assert!(w2 != w && w2.contains("+0.0 dB, 10.0 ms"), "the level and delay show: {w2}");
+        set(&mut rack, serde_json::json!({"xp": [3, 5], "db": 0.0, "ms": 10.0}));
+        let (_, rewritten) = on(&rack, 4, "in-3");
+        assert!(rewritten != written && rewritten.contains("+0.0 dB, 10.0 ms"), "the level and delay show: {rewritten}");
         // taken from OUT 5
-        set(&mut r, serde_json::json!({"xp": [3, 5], "on": false}));
-        let (has, w) = on(&r, 4, "in-3");
-        assert!(!has && w.contains("no input"), "taken from OUT 5: {w}");
+        set(&mut rack, serde_json::json!({"xp": [3, 5], "on": false}));
+        let (has, written) = on(&rack, 4, "in-3");
+        assert!(!has && written.contains("no input"), "taken from OUT 5: {written}");
     }
 
     #[test]
     fn declares_itself() {
         wbs_plugin::shape::declare(&super::APP);
-        let a = wbs_plugin::shape::app_of("wbs-matrix-out16").expect("wbs-matrix-out16 has its app");
-        assert_eq!((a.name, a.domain), ("MATRIX", wbs_plugin::shape::Domain::Mixers));
+        let app = wbs_plugin::shape::app_of("wbs-matrix-out16").expect("wbs-matrix-out16 has its app");
+        assert_eq!((app.name, app.domain), ("MATRIX", wbs_plugin::shape::Domain::Mixers));
     }
 }
