@@ -116,7 +116,11 @@ fn db(v: f32) -> f64 {
 
 /// Gives GET /api/matrix. Why: the face, the parameters and the signal path read it.
 pub fn status() -> Value {
-    let r = lock(rack());
+    status_of(&lock(rack()))
+}
+
+/// Gives the GET /api/matrix answer of rack `r`. Why: `status` gives the live rack's, the tests a rack of their own.
+pub(crate) fn status_of(r: &Rack) -> Value {
     let pk = |p: &[f32]| db(p.iter().copied().fold(0.0, f32::max));
     json!({
         "inputs": r.inputs.iter().enumerate().map(|(i, s)| json!({"n": i + 1, "flow": s.flow, "label": s.label, "channels": s.channels, "dbfs": pk(&s.peak)})).collect::<Vec<_>>(),

@@ -40,9 +40,14 @@ pub fn plug() {
 
 /// Gives the hop of output flow `flow`: the inputs on it, each with its level and delay. Why: the signal map traces it.
 fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
-    use wbs_plugin::path::Hop;
     let o = (0..crate::OUTS).find(|&o| crate::out_flow(o) == flow)?;
-    let st = crate::status();
+    hop_in(&crate::status(), o)
+}
+
+/// Gives the hop of output `o` (0 …) from the state `st` (the GET /api/matrix answer). Why: `hop` reads the live
+/// rack, the tests a rack of their own.
+fn hop_in(st: &serde_json::Value, o: usize) -> Option<wbs_plugin::path::Hop> {
+    use wbs_plugin::path::Hop;
     let mut h = Hop::new();
     let mut parts = Vec::new();
     for (i, inp) in st["inputs"].as_array()?.iter().enumerate() {
@@ -105,5 +110,35 @@ mod tests {
             };
             p.body(&probe).unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    /// The path of an output follows the inputs put on it and taken off (the SDP contract, host/tests/sdp_paths.rs:
+    /// a=x-wbs-path must change with the matrix).
+    #[test]
+    fn the_path_follows_what_is_added_and_taken() {
+        use wbs_plugin::path::Input;
+        let mut r = crate::Rack::new();
+        let set = |r: &mut crate::Rack, v: serde_json::Value| crate::apply(r, v.as_object().unwrap()).unwrap();
+        let on = |r: &crate::Rack, o: usize, src: &str| {
+            let h = super::hop_in(&crate::status_of(r), o).unwrap();
+            (h.inputs.contains(&Input::Flow(src.into())), format!("{h:?}"))
+        };
+        set(&mut r, serde_json::json!({"preset": "clear"}));
+        set(&mut r, serde_json::json!({"in": 3, "flow": "in-3"}));
+        let (has, w) = on(&r, 4, "in-3");
+        assert!(!has && w.contains("no input"), "IN 3 on no output yet: {w}");
+        // added to OUT 5
+        set(&mut r, serde_json::json!({"xp": [3, 5], "on": true, "db": -6.0}));
+        let (has, w) = on(&r, 4, "in-3");
+        assert!(has && w.contains("IN 3: -6.0 dB"), "added to OUT 5: {w}");
+        assert!(!on(&r, 3, "in-3").0, "only OUT 5");
+        // its level is on the path too
+        set(&mut r, serde_json::json!({"xp": [3, 5], "db": 0.0, "ms": 10.0}));
+        let (_, w2) = on(&r, 4, "in-3");
+        assert!(w2 != w && w2.contains("+0.0 dB, 10.0 ms"), "the level and delay show: {w2}");
+        // taken from OUT 5
+        set(&mut r, serde_json::json!({"xp": [3, 5], "on": false}));
+        let (has, w) = on(&r, 4, "in-3");
+        assert!(!has && w.contains("no input"), "taken from OUT 5: {w}");
     }
 }
