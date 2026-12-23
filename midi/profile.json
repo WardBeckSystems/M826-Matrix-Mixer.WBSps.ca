@@ -1,0 +1,86 @@
+{
+  "midi_ci_version": 2,
+  "status": "draft",
+  "profile_messages": {
+    "20": "Profile Inquiry",
+    "21": "Reply to Profile Inquiry",
+    "22": "Set Profile On",
+    "23": "Set Profile Off",
+    "24": "Profile Enabled Report",
+    "25": "Profile Disabled Report"
+  },
+  "models": [
+    "M826"
+  ],
+  "names": [
+    "Matrix Mixer",
+    "Matrix Mixer Inputs",
+    "Matrix Mixer Outputs"
+  ],
+  "devices": [
+    {
+      "plugin": "matrix",
+      "bucket": "MIXERS",
+      "bucket_identifier": 7,
+      "profile_identifier": [
+        "7D",
+        "00",
+        "00",
+        "07",
+        "01"
+      ],
+      "resources": [
+        "ResourceList",
+        "DeviceInfo",
+        "State"
+      ],
+      "parameters": [
+        {
+          "path": "matrix/N/N/delay",
+          "kind": "number",
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 0.1,
+          "unit": "ms"
+        },
+        {
+          "path": "matrix/N/N/level",
+          "kind": "number",
+          "min": -80.0,
+          "max": 10.0,
+          "step": 0.1,
+          "unit": "dB"
+        },
+        {
+          "path": "matrix/N/N/on",
+          "kind": "bool"
+        },
+        {
+          "path": "matrix/in/N",
+          "kind": "text"
+        },
+        {
+          "path": "matrix/out/N/channels",
+          "kind": "number",
+          "min": 1.0,
+          "max": 16.0,
+          "step": 1.0,
+          "unit": ""
+        },
+        {
+          "path": "matrix/out/N/name",
+          "kind": "text"
+        },
+        {
+          "path": "matrix/preset",
+          "kind": "enum",
+          "options": [
+            "mixminus",
+            "diagonal",
+            "clear"
+          ]
+        }
+      ]
+    }
+  ]
+}
