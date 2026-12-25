@@ -5,7 +5,7 @@
 DSP and API, in the Audio Tap's workspace (where this repo is `modules/Matrix-Mixer.WBSps.ca`): `cargo test -p wbs-m826`.
 Known answers (48 kHz):
 
-- **a_crosspoint_at_minus_6_db_and_10_ms_puts_the_impulse_on_its_sample**: input 3 → output 5 ON at −6 dB, 10 ms;
+- **a_crosspoint_at_minus_6_decibels_and_10_milliseconds_puts_the_impulse_on_its_sample**: input 3 → output 5 ON at −6 dB, 10 ms;
   an impulse comes out on sample 480 at exactly 10^(−6/20) = 0.501187, with nothing on any other sample or output
   (blocks of 100, so the impulse crosses a block edge).
 - **route_changes_are_click_free**: DC 1 through a crosspoint switched OFF falls on a straight line, no step bigger
@@ -16,6 +16,9 @@ Known answers (48 kHz):
 - **channels_fold_and_spread**: a stereo input into a mono output sums L + R, and a mono input feeds both sides of a stereo output.
 - **the_api_sets_crosspoints_inputs_outputs_and_presets**, **bad_posts_change_nothing** (a loop is refused),
   **devices_sixteen_in_sixteen_out**, **every_parameter_reads_a_value_and_its_body_parses**.
+- **the_path_follows_what_is_added_and_taken**: the signal path of an output follows its crosspoints.
+- **declares_itself**: the flows carry the name and the domain of the application.
+- **an_input_fed_by_its_own_output_does_not_stop_the_mixer**.
 
 Face and API, from the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca), where this repo is a
 submodule):

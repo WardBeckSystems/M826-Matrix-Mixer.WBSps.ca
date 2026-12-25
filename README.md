@@ -433,29 +433,29 @@ Crate [`wbs-m826`](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca
 
 | Public item | What it does |
 |---|---|
-| `const INS: usize = 16` | The number of inputs. |
-| `const OUTS: usize = 16` | The number of outputs. |
-| `const RATE: u32 = 48_000` | The rate of the matrix, Hz. |
-| `const MAX_MS: f64 = 1000.0` | The longest crosspoint DELAY, ms. |
-| `const OFF_DB: f64 = -80.0` | The bottom of LEVEL, dB: OFF. |
-| `const MAX_DB: f64 = 10.0` | The top of LEVEL, dB. |
-| `const RAMP: usize = 480` | The length of every gain ramp and delay cross-fade, samples (10 ms). |
-| `struct Xp` | One crosspoint as set: ON, LEVEL (dB), DELAY (ms). |
-| `const OFF: Xp = Xp` (`Xp`) | Off, 0 dB, no delay. |
-| `fn gain(&self) -> f64` (`Xp`) | Gives the gain the crosspoint goes to. |
-| `fn samples(&self) -> usize` (`Xp`) | Gives the DELAY in samples. |
+| `const INPUTS: usize = 16` | The number of inputs. |
+| `const OUTPUTS: usize = 16` | The number of outputs. |
+| `const RATE: u32 = 48_000` | The rate of the matrix, hertz. |
+| `const LONGEST_DELAY_MILLISECONDS: f64 = 1000.0` | The longest crosspoint DELAY, milliseconds. |
+| `const OFF_DECIBELS: f64 = -80.0` | The bottom of LEVEL, decibels: OFF. |
+| `const TOP_DECIBELS: f64 = 10.0` | The top of LEVEL, decibels. |
+| `const RAMP: usize = 480` | The length of every gain ramp and delay cross-fade, samples (10 milliseconds). |
+| `struct Crosspoint` | One crosspoint as set: ON, LEVEL (decibels), DELAY (milliseconds). |
+| `const OFF: Crosspoint = Crosspoint` (`Crosspoint`) | Off, 0 decibels, no delay. |
+| `fn gain(&self) -> f64` (`Crosspoint`) | Gives the gain the crosspoint goes to. |
+| `fn samples(&self) -> usize` (`Crosspoint`) | Gives the DELAY in samples. |
 | `struct Matrix` | The matrix: the crosspoints, their ramps and each input's rings. |
 | `fn new() -> Matrix` (`Matrix`) | Every crosspoint off. |
 | `fn preset(&mut self, name: &str) -> Result<(), String>` (`Matrix`) | Sets a preset: "mixminus", "diagonal" (1:1) or "clear". |
-| `fn process(&mut self, ins: &[Vec<Vec<f64>>], out_ch: &[usize], n: usize) -> Vec<Vec<Vec<f64>>>` (`Matrix`) | Mixes one block of `n` frames: `ins[i]` the channels of input i (empty: no input), `out_ch[o]` the channels of output o. |
-| `fn plug()` | Registers the plugin, its signal path and its parameters, and starts the matrix 3 s later (the MXL engine up). |
-| `const MAX_OUT_CH: usize = 16` | The most channels of an output. |
-| `fn out_flow(o: usize) -> String` | Gives the MXL flow id of output `o` (0 … 15): "wbs-matrix-out&lt;o+1>". |
+| `fn process(&mut self, inputs: &[Vec<Vec<f64>>], output_widths: &[usize], frame_count: usize) -> Vec<Vec<Vec<f64>>>` (`Matrix`) | Mixes one block of `frame_count` frames: `inputs[input]` the channels of that input (empty: no input), `output_widths[output]` the number of channels of that output. |
+| `fn plug()` | Registers the plugin, its signal path and its parameters, and starts the matrix 3 seconds later (the MXL engine up). |
+| `const MOST_OUTPUT_CHANNELS: usize = 16` | The most channels of an output. |
+| `fn output_flow(output: usize) -> String` | Gives the MXL flow identifier of output `output` (0 … 15): "wbs-matrix-out&lt;output+1>". |
 | `struct Input` | One input: its flow, the label it had, its width and peak. |
 | `struct Output` | One output: its name (the flow's label), width, peak, and its flow once made. |
 | `fn status() -> Value` | Gives GET /api/matrix. |
 | `fn devices() -> Vec<wbs_plugin::Device>` | Gives the devices of the matrix: each input and each output. |
-| `fn post(d: &Map<String, Value>) -> Result<Value, String>` | POST /api/matrix: applies the change, saves and gives the status. |
+| `fn post(body: &Map<String, Value>) -> Result<Value, String>` | POST /api/matrix: applies the change, saves and gives the status. |
 | `fn start()` | Starts the bucket once: restores matrix.json, starts the worker. |
 
 ### Face
@@ -463,8 +463,8 @@ Crate [`wbs-m826`](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca
 | Export | File | What it is |
 |---|---|---|
 | `class MatrixView` | [web/index.ts](web/index.ts) | The MATRIX bucket view. |
-| `const INS` | [web/matrix.ts](web/matrix.ts) | The size of the matrix. |
-| `const OFF_DB` | [web/matrix.ts](web/matrix.ts) | LEVEL, dB (OFF at the bottom), and DELAY, ms. |
+| `const INPUTS` | [web/matrix.ts](web/matrix.ts) | The size of the matrix. |
+| `const OFF_DECIBELS` | [web/matrix.ts](web/matrix.ts) | LEVEL, decibels (OFF at the bottom), and DELAY, milliseconds. |
 | `const fresh` | [web/matrix.ts](web/matrix.ts) | Gives the bucket before the first reply: nothing routed, outputs stereo. |
 | `const matrix` | [web/matrix.ts](web/matrix.ts) | The one client of the MATRIX bucket. |
 
@@ -486,17 +486,17 @@ wbs-m826 = { path = "../../Matrix-Mixer.WBSps.ca/rust" }
 The example [rust/src/lib.rs](rust/src/lib.rs):
 
 ```rust
-use wbs_m826::{Matrix, INS, OUTS};
+use wbs_m826::{Matrix, INPUTS, OUTPUTS};
 
 let mut matrix = Matrix::new();
 matrix.preset("mixminus").unwrap(); // each output: all inputs but its own
-let mut inputs = vec![Vec::new(); INS]; // an empty input has no audio
-inputs[0] = vec![vec![0.5; 480]]; // input 1: one channel, 480 samples
-inputs[1] = vec![vec![0.25; 480]]; // input 2
-let out = matrix.process(&inputs, &[1; OUTS], 480); // 16 outputs, one channel each
-assert_eq!(out[0][0][479], 0.25); // output 1 has input 2, not its own
-assert_eq!(out[1][0][479], 0.5); // output 2 has input 1
-assert_eq!(out[2][0][479], 0.75); // output 3 has both
+let mut inputs: [_; INPUTS] = Default::default(); // an empty input has no audio
+inputs[0] = [[0.5; 480].into()].into(); // input 1: one channel, 480 samples
+inputs[1] = [[0.25; 480].into()].into(); // input 2
+let mixed = matrix.process(&inputs, &[1; OUTPUTS], 480); // 16 outputs, one channel each
+assert_eq!(mixed[0][0][479], 0.25); // output 1 has input 2, not its own
+assert_eq!(mixed[1][0][479], 0.5); // output 2 has input 1
+assert_eq!(mixed[2][0][479], 0.75); // output 3 has both
 ```
 
 Build and test:
@@ -518,7 +518,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Matrix-Mixer.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(document.getElementById('matrixStage'), () => import('../Matrix-Mixer.WBSps.ca/web'), (m, el) => new m.MatrixView(el).build());
+  mountLazy(document.getElementById('matrixStage'), () => import('../Matrix-Mixer.WBSps.ca/web'), (loaded, element) => new loaded.MatrixView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -571,6 +571,10 @@ M423K.
 - `{xp: [in, out], on?, db?, ms?}`
 - `{preset: "mixminus" | "diagonal" | "clear"}`
 
+- The answer to `POST` is the new state, as `GET` gives it.
+- Send one action in each body. The order of priority is `preset`, `in`, `out`, `xp`.
+- `name` is 1 to 64 bytes. `db` is −80 to 10. `ms` is 0 to 1000.
+
 The Tap checks the whole body first, so a bad field changes nothing. An output of the matrix cannot be one of its own
 inputs, because that would make a loop.
 
@@ -578,6 +582,30 @@ Every control is a registry parameter: `matrix/<in>/<out>/on|level|delay`, `matr
 and `matrix/preset`. That makes each one reachable through IS-12, IS-07, RPC, the STREAM DECK and LOGIC.
 
 The tests are described in [TEST.md](TEST.md).
+
+## Install and deploy
+
+The matrix engine is part of the Ward-Beck Audio Tap. You do not install it separately.
+
+1. Install the Audio Tap. Do the steps in the [Quick Start of the Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#readme).
+2. Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix).
+
+To deploy a change (maintainer):
+
+1. Commit the change in its repository. Then move the submodule pointer in the XTM and in the Tap.
+2. Engine: in the Tap, run `cargo build --release`. Then run `bash linux/install.sh`.
+3. Face: in the XTM, run `python3 deploy.py --dry-run --no-bump`. This builds and tests, but does not upload.
+4. Run `python3 deploy.py` to upload the XTM.
+
+## MIDI 2.0
+
+MIDI (Musical Instrument Digital Interface) 2.0 profile: [midi/README.md](midi/README.md) and
+[midi/profile.json](midi/profile.json). A tool writes these files. Do not edit them.
+
+- The profile is a draft. It uses the development manufacturer identifier 7D.
+- The profile is not registered with the MIDI Association.
+- Bucket MIXERS (7), profile `7D 00 00 07 01`.
+- The [MIDI module](https://github.com/WardBeckSystems/MIDI.WBSps.ca) of the Tap serves the MIDI devices.
 
 ## Licence
 
