@@ -40,3 +40,11 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM, MIXERS → MATRI
 3. Press MIX-MINUS. MTX 1 carries IN 2 but not IN 1, and MTX 2 carries IN 1 but not IN 2.
 4. Name OUT 3 PRESS and set it to 6 CH. The router shows the flow PRESS, 6 channels.
 5. Restart the Tap. Everything comes back (matrix.json).
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git. On Linux, first install `libasound2-dev libudev-dev pkg-config`.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
