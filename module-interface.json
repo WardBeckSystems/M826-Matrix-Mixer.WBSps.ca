@@ -29,7 +29,9 @@
       "wbs-rackio",
       "wbs-tally"
     ],
-    "gitCrates": [],
+    "gitCrates": [
+      "https://github.com/WardBeckSystems/Ward-Beck-Module-Core"
+    ],
     "outside": []
   },
   "selfContained": false,
