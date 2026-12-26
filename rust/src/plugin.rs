@@ -61,7 +61,12 @@ fn hop_in(status: &serde_json::Value, output: usize) -> Option<wbs_plugin::path:
     for (input, state) in status["inputs"].as_array()?.iter().enumerate() {
         let flow = state["flow"].as_str().unwrap_or("");
         let crosspoint = &status["xp"][input][output];
-        if flow.is_empty() || !crosspoint["on"].as_bool().unwrap_or(false) {
+        // a return takes what it hears, not what the ON keys say
+        let on = match status["returns"].as_array().and_then(|returns| returns.iter().find(|one| one["out"] == output + 1)) {
+            Some(paired) => paired["hears"].as_array().is_some_and(|heard| heard.iter().any(|one| one["n"] == input + 1)),
+            None => crosspoint["on"].as_bool().unwrap_or(false),
+        };
+        if flow.is_empty() || !on {
             continue;
         }
         hop = hop.flow(flow.to_string());
@@ -98,6 +103,13 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
                 .read(ROUTE, format!("/outputs/{}/channels", output - 1))
                 .write(ROUTE, format!(r#"{{"out": {output}, "channels": $v}}"#)),
         );
+    }
+    for output in 1..=crate::OUTPUTS {
+        parameters.push(Param::number(MODULE, format!("matrix/out/{output}/own"), format!("M826 OUT {output} · RETURN OF INPUT"), 0.0, crate::INPUTS as f64, "", 1.0).read(ROUTE, format!("/owns/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "own": $v}}"#)).on_air());
+        parameters.push(Param::text(MODULE, format!("matrix/out/{output}/excluded"), format!("M826 OUT {output} · LEFT OUT")).read(ROUTE, format!("/excluded/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "excluded": $v}}"#)).on_air());
+    }
+    for input in 1..=crate::INPUTS {
+        parameters.push(Param::number(MODULE, format!("matrix/in/{input}/group"), format!("M826 IN {input} · GROUP"), 0.0, f64::from(crate::GROUPS), "", 1.0).read(ROUTE, format!("/groups/{}", input - 1)).write(ROUTE, format!(r#"{{"group": [{input}, $v]}}"#)).on_air());
     }
     for input in 1..=crate::INPUTS {
         for output in 1..=crate::OUTPUTS {

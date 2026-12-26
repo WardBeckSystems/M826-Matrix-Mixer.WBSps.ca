@@ -27,14 +27,19 @@ export interface MatrixInput { n: number; flow: string; label: string; channels:
 export interface MatrixOutput { n: number; flow: string; name: string; channels: number; dbfs: number }
 /** One crosspoint. */
 export interface Crosspoint { on: boolean; db: number; ms: number }
-/** The whole reply. */
-export interface Matrix { inputs: MatrixInput[]; outputs: MatrixOutput[]; xp: Crosspoint[][]; error: string }
+/** One mix-minus return: the output, its listener's input, what it hears and what it leaves out, with the reason. */
+export interface MatrixReturn { out: number; own: number; missing: boolean; hears: { n: number; label: string; db: number }[]; leaves_out: { n: number; why: string }[] }
+/** The whole reply. A Tap with no returns gives no `returns`. */
+export interface Matrix { inputs: MatrixInput[]; outputs: MatrixOutput[]; xp: Crosspoint[][]; error: string; returns?: MatrixReturn[]; groups?: number[]; excluded?: string[] }
 /** A POST body. */
 export type MatrixPost =
   | { in: number; flow: string }
   | { out: number; name?: string; channels?: number }
   | { xp: [number, number]; on?: boolean; db?: number; ms?: number }
-  | { preset: 'mixminus' | 'diagonal' | 'clear' };
+  | { preset: 'mixminus' | 'diagonal' | 'clear' }
+  | { return: number; own: number }
+  | { return: number; excluded: string }
+  | { group: [number, number] };
 
 /** Gives the rack before the first reply: nothing routed, outputs stereo. Why: the face draws before the Tap answers. */
 export const fresh = (): Matrix => ({
@@ -68,7 +73,7 @@ class MatrixClient {
     try {
       const reply = (await (await fetch(`${DAEMON}/api/matrix`, { cache: 'no-store' })).json()) as Partial<Matrix>;
       const empty = fresh();
-      this.state = { inputs: reply.inputs ?? empty.inputs, outputs: reply.outputs ?? empty.outputs, xp: reply.xp ?? empty.xp, error: reply.error ?? '' };
+      this.state = { inputs: reply.inputs ?? empty.inputs, outputs: reply.outputs ?? empty.outputs, xp: reply.xp ?? empty.xp, error: reply.error ?? '', returns: reply.returns, groups: reply.groups, excluded: reply.excluded };
       this.online = true;
     } catch {
       if (this.online || !this.shape) { this.online = false; this.state = fresh(); this.shape = 'off'; this.shapeListeners.forEach((listener) => listener()); }
@@ -76,7 +81,7 @@ class MatrixClient {
     } finally {
       this.busy = false;
     }
-    const shape = JSON.stringify([this.state.inputs.map((input) => [input.flow, input.label, input.channels]), this.state.outputs.map((output) => [output.name, output.channels]), this.state.xp, this.state.error]);
+    const shape = JSON.stringify([this.state.inputs.map((input) => [input.flow, input.label, input.channels]), this.state.outputs.map((output) => [output.name, output.channels]), this.state.xp, this.state.error, this.state.returns, this.state.groups]);
     if (shape !== this.shape) { this.shape = shape; this.shapeListeners.forEach((listener) => listener()); }
     this.levelListeners.forEach((listener) => listener());
   }

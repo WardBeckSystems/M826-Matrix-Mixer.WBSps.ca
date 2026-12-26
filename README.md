@@ -23,7 +23,8 @@ Built for mix-minus feeds to remotes, press feeds, and many outputs from many in
   the new one over 10 ms.
 - **Channels:** a wider input folds down into a narrower output (input channel k goes to output channel k mod width,
   summed). A narrower input feeds every output channel (output channel c takes input channel c mod width).
-- **Presets:** MIX-MINUS (every output gets all inputs but its own, at 0 dB), 1:1, and CLEAR. Presets keep the delays.
+- **Mix-minus returns:** an output paired with a listener's input hears everything except the listener's own audio, followed along the signal path as inputs and routes change (read once a second); input groups and single inputs can be left out; the face lists what each return hears, and an IS-07 tally lights when the listener's input is missing. Your levels and delays are kept.
+- **Presets:** MIX-MINUS (output n becomes the return of input n), 1:1, and CLEAR. Presets keep the delays.
 
 ## Front
 
@@ -344,7 +345,7 @@ Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Ta
 | LEVEL | knob |
 | click to type the delay, ms | key |
 | DELAY | knob |
-| MIX-MINUS: each output gets every input but its own (the delays stay) | key |
+| MIX-MINUS: output n is the return of input n; it follows the routes and keeps your levels | key |
 | 1:1: each output gets its own input | key |
 | CLEAR: every crosspoint off | key |
 

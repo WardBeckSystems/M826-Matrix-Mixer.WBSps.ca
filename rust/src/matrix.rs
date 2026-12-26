@@ -75,6 +75,9 @@ struct Live {
 pub struct Matrix {
     /// The crosspoints, `crosspoints[input][output]` from 0. Set one at any time: the next block goes to it with no click.
     pub crosspoints: [[Crosspoint; OUTPUTS]; INPUTS],
+    /// The mix-minus returns, `returns[output]`: the inputs that the output hears. A return takes the level and the delay
+    /// of each crosspoint and never changes them; its ON keys do not count. None: an output as the ON keys say.
+    pub returns: [Option<[bool; INPUTS]>; OUTPUTS],
     live: Vec<Live>,
     rings: Vec<Vec<Vec<f32>>>,
     write_position: usize,
@@ -89,23 +92,36 @@ impl Default for Matrix {
 impl Matrix {
     /// Every crosspoint off. Why: lib.rs makes the one matrix of the rack with it.
     pub fn new() -> Matrix {
-        Matrix { crosspoints: [[Crosspoint::OFF; OUTPUTS]; INPUTS], live: vec![Live::default(); INPUTS * OUTPUTS], rings: vec![Vec::new(); INPUTS], write_position: 0 }
+        Matrix { crosspoints: [[Crosspoint::OFF; OUTPUTS]; INPUTS], returns: [None; OUTPUTS], live: vec![Live::default(); INPUTS * OUTPUTS], rings: vec![Vec::new(); INPUTS], write_position: 0 }
     }
 
     /// Sets a preset: "mixminus", "diagonal" (1:1) or "clear". Why: the PRESET keys; the delays stay.
+    ///
+    /// MIX-MINUS makes output n the return of input n and keeps the user's levels; 1:1 and CLEAR end every return.
     pub fn preset(&mut self, name: &str) -> Result<(), String> {
-        for input in 0..INPUTS {
-            for output in 0..OUTPUTS {
-                let crosspoint = &mut self.crosspoints[input][output];
-                match name {
-                    "mixminus" => { crosspoint.on = input != output; crosspoint.decibels = 0.0; }
-                    "diagonal" => { crosspoint.on = input == output; crosspoint.decibels = 0.0; }
-                    "clear" => crosspoint.on = false,
-                    _ => return Err("preset must be mixminus, diagonal or clear".into()),
+        match name {
+            "mixminus" => self.returns = std::array::from_fn(|output| Some(std::array::from_fn(|input| input != output))),
+            "diagonal" | "clear" => {
+                self.returns = [None; OUTPUTS];
+                for input in 0..INPUTS {
+                    for output in 0..OUTPUTS {
+                        let crosspoint = &mut self.crosspoints[input][output];
+                        if name == "diagonal" { crosspoint.on = input == output; crosspoint.decibels = 0.0; } else { crosspoint.on = false; }
+                    }
                 }
             }
+            _ => return Err("preset must be mixminus, diagonal or clear".into()),
         }
         Ok(())
+    }
+
+    /// Gives the crosspoint as it is mixed: a return says ON, the user says level and delay.
+    pub fn effective(&self, input: usize, output: usize) -> Crosspoint {
+        let set = self.crosspoints[input][output];
+        match &self.returns[output] {
+            Some(hears) => Crosspoint { on: hears[input], ..set },
+            None => set,
+        }
     }
 
     /// Mixes one block of `frame_count` frames: `inputs[input]` the channels of that input (empty: no input),
@@ -132,7 +148,7 @@ impl Matrix {
         for input in 0..INPUTS {
             let input_channels = if inputs.get(input).is_some_and(|channels| !channels.is_empty()) { self.rings[input].len() } else { 0 };
             for (output, destination) in mixed.iter_mut().enumerate().take(OUTPUTS) {
-                let set = self.crosspoints[input][output];
+                let set = self.effective(input, output);
                 let live = &mut self.live[input * OUTPUTS + output];
                 let (target, delay) = (set.gain(), set.samples());
                 if !live.started {

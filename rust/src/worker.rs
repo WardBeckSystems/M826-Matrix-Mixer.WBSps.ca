@@ -144,8 +144,9 @@ pub(crate) fn worker() {
             output_flows = ensure_outputs();
             tries = Instant::now() - Duration::from_secs(10);
         }
-        for input in inputs.iter_mut() {
+        for (number, input) in inputs.iter_mut().enumerate() {
             if input.replaced() {
+                lock(rack()).opened[number] = false;
                 *input = In::new(&input.source.clone());
                 tries = Instant::now() - Duration::from_secs(10);
             }
@@ -166,6 +167,7 @@ pub(crate) fn worker() {
                         let mut rack = lock(rack());
                         rack.inputs[number].label = reader.label();
                         rack.inputs[number].channels = reader.channels();
+                        rack.opened[number] = true;
                         input.reader = Some(reader);
                     }
                     Some(reader) => why.push(format!("IN {}: {} channels (1 … {MAX_CHANNELS})", number + 1, reader.channels())),
@@ -177,6 +179,15 @@ pub(crate) fn worker() {
             let mut rack = lock(rack());
             if !rack.error.is_empty() && !rack.error.contains("Hz") {
                 rack.error.clear();
+            }
+        }
+        {
+            // a reader whose writer went away is closed by the take: its return lights again
+            let mut rack = lock(rack());
+            for (number, input) in inputs.iter().enumerate() {
+                if input.reader.is_none() {
+                    rack.opened[number] = false;
+                }
             }
         }
         let frame_count = frames(&mut inputs, &mut lead, Instant::now());

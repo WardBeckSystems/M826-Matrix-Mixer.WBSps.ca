@@ -26,7 +26,8 @@
       "wbs-mxl",
       "wbs-plugin",
       "wbs-plugin-build",
-      "wbs-rackio"
+      "wbs-rackio",
+      "wbs-tally"
     ],
     "gitCrates": [],
     "outside": []

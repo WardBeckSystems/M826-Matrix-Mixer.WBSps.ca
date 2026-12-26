@@ -33,3 +33,12 @@
 .mtx-presets { display: flex; flex-direction: column; gap: 3px; }
 .mtx-presets .wbs-key { font-size: 0.55rem; }
 .mtx-error { flex: none; }
+/* a return's column: an input left out of the return is crossed through */
+.mtx-xp.left-out { background-image: linear-gradient(45deg, transparent 42%, rgba(255, 59, 47, 0.8) 42%, rgba(255, 59, 47, 0.8) 58%, transparent 58%); }
+.mtx-return .wbs-mod-grp { align-items: stretch; gap: 3px; }
+.mtx-hears { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.mtx-hears ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; font: 700 0.6rem/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); }
+.mtx-hears li { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
+.mtx-hears li > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mtx-missing { min-height: 1em; font: 800 0.55rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; text-align: center; }
+.mtx-missing.lit { color: #ff3b2f; text-shadow: 0 0 4px #ff3b2f88; }
