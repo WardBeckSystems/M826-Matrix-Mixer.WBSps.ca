@@ -27,9 +27,8 @@ import { ELMA_GAIN } from '../../src/modules/elma-knob';
 import { racks } from '../../src/audio/engine/racks';
 import { matrix, INPUTS, OUTPUTS, OFF_DECIBELS, TOP_DECIBELS, LONGEST_DELAY_MILLISECONDS, type Crosspoint, type MatrixPost } from './matrix';
 import './matrix.css';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
-/** Escapes text for HTML (HyperText Markup Language). Why: flow labels and names go into innerHTML. */
-const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 /** The model number top right. Why: the user's number for the Matrix Mixer (2026-12-13). */
 const MODEL = 'M826';
 /** The width of the screens, characters. Why: the yellow user label is 8 characters (house rule). */
@@ -54,7 +53,7 @@ function inputsHtml(from: number): string {
     const input = matrix.state.inputs[from - 1 + line]!;
     const name = !matrix.online ? 'NO TAP' : input.flow ? (input.label || input.flow) : `IN ${input.n}`;
     return `<div class="mtx-line"><span class="mtx-num">${input.n}</span>
-      <span class="mtx-screen" data-mtx-in="${input.n}" role="button" tabindex="0" title="${escapeHtml(input.flow ? `IN ${input.n}: ${input.flow}${input.channels ? `, ${input.channels} ch` : ''}; click to pick` : `IN ${input.n}: click to pick a flow`)}">${dotName(name, SCREEN_CHARACTERS, '', input.flow ? 'green' : 'red')}</span>
+      <span class="mtx-screen" data-mtx-in="${input.n}" role="button" tabindex="0" title="${escapeMarkup(input.flow ? `IN ${input.n}: ${input.flow}${input.channels ? `, ${input.channels} ch` : ''}; click to pick` : `IN ${input.n}: click to pick a flow`)}">${dotName(name, SCREEN_CHARACTERS, '', input.flow ? 'green' : 'red')}</span>
       ${bar(`i${input.n}`)}</div>`;
   }).join('');
   return `<section class="wbs-mod mtx-mod mtx-io${idle()}" aria-label="M826 inputs ${from}-${from + 7}">${top}
@@ -68,8 +67,8 @@ function outputsHtml(from: number): string {
     const output = matrix.state.outputs[from - 1 + line]!;
     const live = matrix.state.xp.some((row, input) => row[output.n - 1]?.on && matrix.state.inputs[input]?.flow);
     return `<div class="wbs-mod-grp mtx-out" data-title="OUT ${output.n}">
-      <span class="mtx-screen" data-mtx-name="${output.n}" role="button" tabindex="0" title="${escapeHtml(`${output.name}: the flow ${output.flow}; click to type a name`)}">${dotName(output.name, SCREEN_CHARACTERS, '', 'yellow')}</span>
-      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${output.n}" role="button" tabindex="0" title="${escapeHtml(`${output.channels} channels: click to pick`)}">${dotName(`${output.channels} CH`, SCREEN_CHARACTERS, '', live ? 'green' : 'red')}</span>${bar(`o${output.n}`)}</div>
+      <span class="mtx-screen" data-mtx-name="${output.n}" role="button" tabindex="0" title="${escapeMarkup(`${output.name}: the flow ${output.flow}; click to type a name`)}">${dotName(output.name, SCREEN_CHARACTERS, '', 'yellow')}</span>
+      <div class="mtx-line"><span class="mtx-screen" data-mtx-width="${output.n}" role="button" tabindex="0" title="${escapeMarkup(`${output.channels} channels: click to pick`)}">${dotName(`${output.channels} CH`, SCREEN_CHARACTERS, '', live ? 'green' : 'red')}</span>${bar(`o${output.n}`)}</div>
     </div>`;
   }).join('');
   return `<section class="wbs-mod mtx-mod mtx-io${idle()}" aria-label="M826 outputs ${from}-${from + 3}">${top}${lines}
@@ -89,7 +88,7 @@ function gridHtml(selected: [number, number]): string {
   const rows = Array.from({ length: INPUTS }, (_, input) => `<span class="mtx-silk${input + 1 === selectedInput ? ' on' : ''}">${input + 1}</span>${Array.from({ length: OUTPUTS }, (_, output) => {
     const crosspoint = matrix.state.xp[input]![output]!;
     const title = `IN ${input + 1} › OUT ${output + 1}: ${crosspoint.on ? 'ON' : 'off'}, ${levelText(crosspoint.db)}${crosspoint.ms > 0 ? `, ${crosspoint.ms.toFixed(1)} ms` : ''}`;
-    return `<button type="button" class="mtx-xp${crosspoint.on ? ' lit' : ''}${input + 1 === selectedInput && output + 1 === selectedOutput ? ' sel' : ''}${crosspoint.ms > 0 ? ' late' : ''}" data-mtx-xp="${input + 1},${output + 1}" aria-pressed="${crosspoint.on}" title="${escapeHtml(title)}"></button>`;
+    return `<button type="button" class="mtx-xp${crosspoint.on ? ' lit' : ''}${input + 1 === selectedInput && output + 1 === selectedOutput ? ' sel' : ''}${crosspoint.ms > 0 ? ' late' : ''}" data-mtx-xp="${input + 1},${output + 1}" aria-pressed="${crosspoint.on}" title="${escapeMarkup(title)}"></button>`;
   }).join('')}`).join('');
   const crosspoint = matrix.state.xp[selectedInput - 1]![selectedOutput - 1]!;
   return `<section class="wbs-mod mtx-mod mtx-grid-mod${idle()}" data-rack-units="4" style="--rack-units:4" aria-label="M826 Matrix Mixer">${top}
@@ -105,7 +104,7 @@ function gridHtml(selected: [number, number]): string {
         <button type="button" class="wbs-key" data-mtx-preset="clear" title="CLEAR: every crosspoint off">CLEAR</button>
       </div>
     </div>
-    ${matrix.state.error ? `<div class="mtx-error" title="${escapeHtml(matrix.state.error)}">${dotName(matrix.state.error.toUpperCase(), 24, '', 'red')}</div>` : ''}
+    ${matrix.state.error ? `<div class="mtx-error" title="${escapeMarkup(matrix.state.error)}">${dotName(matrix.state.error.toUpperCase(), 24, '', 'red')}</div>` : ''}
     <div class="wbs-mod-does">MATRIX MIXER</div></section>`;
 }
 
