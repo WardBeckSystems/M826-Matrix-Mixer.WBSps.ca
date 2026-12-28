@@ -1,0 +1,124 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M826",
+   "title": "Matrix Mixer (with its input and output panels)",
+   "plugin": "matrix",
+   "source": [
+    "rust/src/matrix.rs",
+    "rust/src/worker.rs"
+   ],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "16 INPUTS",
+     "role": "input",
+     "does": "Sixteen flows, each at its own width",
+     "parameters": [
+      "matrix/in/N"
+     ]
+    },
+    {
+     "id": "input_meter",
+     "label": "INPUT METERS",
+     "role": "meter",
+     "does": "Peak of each input"
+    },
+    {
+     "id": "ring",
+     "label": "DELAY RINGS",
+     "role": "store",
+     "does": "65536 samples (1.36 s at 48 kHz) per input channel"
+    },
+    {
+     "id": "delay",
+     "label": "DELAY",
+     "role": "delay",
+     "does": "Per crosspoint 0 to 1000 ms, to the sample; a change cross-fades over 10 ms",
+     "parameters": [
+      "matrix/N/N/delay"
+     ]
+    },
+    {
+     "id": "level",
+     "label": "ON / LEVEL",
+     "role": "gain",
+     "does": "Per crosspoint -80 (off) to +10 dB; a change is a straight 10 ms ramp",
+     "parameters": [
+      "matrix/N/N/on",
+      "matrix/N/N/level"
+     ]
+    },
+    {
+     "id": "preset",
+     "label": "PRESETS",
+     "role": "control",
+     "does": "Mix-minus, 1 to 1 or clear: set ON and 0 dB; delays stay",
+     "parameters": [
+      "matrix/preset"
+     ]
+    },
+    {
+     "id": "sum",
+     "label": "OUTPUT SUM",
+     "role": "mixer",
+     "does": "Wider input folds down by channel number modulo the width; narrower input repeats",
+     "parameters": [
+      "matrix/out/N/channels"
+     ]
+    },
+    {
+     "id": "output_meter",
+     "label": "OUTPUT METERS",
+     "role": "meter",
+     "does": "Peak of each output"
+    },
+    {
+     "id": "output",
+     "label": "16 OUTPUTS",
+     "role": "output",
+     "does": "Sixteen flows with their own names",
+     "parameters": [
+      "matrix/out/N/name"
+     ]
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "ring"
+    ],
+    [
+     "ring",
+     "delay"
+    ],
+    [
+     "delay",
+     "level"
+    ],
+    [
+     "level",
+     "sum"
+    ],
+    [
+     "sum",
+     "output"
+    ],
+    [
+     "input",
+     "input_meter"
+    ],
+    [
+     "sum",
+     "output_meter"
+    ],
+    [
+     "preset",
+     "level",
+     "control"
+    ]
+   ]
+  }
+ ]
+}

@@ -32,7 +32,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -79,6 +80,117 @@
             "diagonal",
             "clear"
           ]
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M826/input",
+          "label": "16 INPUTS",
+          "role": "input",
+          "parameters": [
+            "matrix/in/N"
+          ]
+        },
+        {
+          "name": "M826/input_meter",
+          "label": "INPUT METERS",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "M826/ring",
+          "label": "DELAY RINGS",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M826/delay",
+          "label": "DELAY",
+          "role": "delay",
+          "parameters": [
+            "matrix/N/N/delay"
+          ]
+        },
+        {
+          "name": "M826/level",
+          "label": "ON / LEVEL",
+          "role": "gain",
+          "parameters": [
+            "matrix/N/N/on",
+            "matrix/N/N/level"
+          ]
+        },
+        {
+          "name": "M826/preset",
+          "label": "PRESETS",
+          "role": "control",
+          "parameters": [
+            "matrix/preset"
+          ]
+        },
+        {
+          "name": "M826/sum",
+          "label": "OUTPUT SUM",
+          "role": "mixer",
+          "parameters": [
+            "matrix/out/N/channels"
+          ]
+        },
+        {
+          "name": "M826/output_meter",
+          "label": "OUTPUT METERS",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "M826/output",
+          "label": "16 OUTPUTS",
+          "role": "output",
+          "parameters": [
+            "matrix/out/N/name"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "source": "M826/input",
+          "destination": "M826/ring",
+          "control": false
+        },
+        {
+          "source": "M826/ring",
+          "destination": "M826/delay",
+          "control": false
+        },
+        {
+          "source": "M826/delay",
+          "destination": "M826/level",
+          "control": false
+        },
+        {
+          "source": "M826/level",
+          "destination": "M826/sum",
+          "control": false
+        },
+        {
+          "source": "M826/sum",
+          "destination": "M826/output",
+          "control": false
+        },
+        {
+          "source": "M826/input",
+          "destination": "M826/input_meter",
+          "control": false
+        },
+        {
+          "source": "M826/sum",
+          "destination": "M826/output_meter",
+          "control": false
+        },
+        {
+          "source": "M826/preset",
+          "destination": "M826/level",
+          "control": true
         }
       ]
     }

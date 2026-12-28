@@ -1,5 +1,35 @@
 # M826 Matrix Mixer
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M826 Matrix Mixer (with its input and output panels)
+
+```mermaid
+flowchart LR
+    M826__input(["16 INPUTS"])
+    M826__input_meter>"INPUT METERS"]
+    M826__ring[("DELAY RINGS")]
+    M826__delay["DELAY"]
+    M826__level[/"ON / LEVEL"\]
+    M826__preset[["PRESETS"]]
+    M826__sum(("OUTPUT SUM"))
+    M826__output_meter>"OUTPUT METERS"]
+    M826__output(["16 OUTPUTS"])
+    M826__input --> M826__ring
+    M826__ring --> M826__delay
+    M826__delay --> M826__level
+    M826__level --> M826__sum
+    M826__sum --> M826__output
+    M826__input --> M826__input_meter
+    M826__sum --> M826__output_meter
+    M826__preset -.-> M826__level
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
