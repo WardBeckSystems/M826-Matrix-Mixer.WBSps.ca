@@ -1,5 +1,5 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/* The MATRIX rack (Matrix-Mixer.WBSps.ca/web/index.ts): the M826, inputs | grid (four units) | outputs.
+/* The MATRIX rack (SUB MODULE - Matrix-Mixer.WBSps.ca/web/index.ts): the M826, inputs | grid (four units) | outputs.
    Why a separate file: the face's layout only. Materials and ink come from the theme tokens (views follow theme). */
 .mtx-mod { gap: 4px; }
 .mtx-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px; align-items: center; }
