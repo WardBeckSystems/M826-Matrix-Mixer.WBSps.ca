@@ -5,10 +5,10 @@
 //! (the A566's worker, every channel of each input instead of the first, and outputs of the user's width and name).
 
 use crate::{output_flow, rack, INPUTS, OUTPUTS, RATE, REVISION};
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wbs_mxl::{engine, MxlFlow};
+use wbs_rackio::block_loop::{self, BlockWorker, Every, Seen};
 use wbs_rackio::lead::Lead;
 use wbs_rackio::pace::{loud64, Pace, MIXER_REST};
 use wbs_rackio::{lock, peaks, Reader, MAX_BLOCK, MAX_CHANNELS, RING_S};
@@ -116,118 +116,192 @@ fn frames(inputs: &mut [In], lead: &mut Lead, now: Instant) -> usize {
     frame_count
 }
 
-/// Runs the matrix for ever: opens the inputs, takes a block at the pace of an input that runs in real time (or of
-/// the wall clock, `frames`), mixes it and writes every output.
+/// A block of audio: for each input or output, its channels.
+type Blocks = Vec<Vec<Vec<f64>>>;
+
+/// What the worker thread keeps from one pass to the next.
 ///
-/// Why: plugin.rs starts it once the MXL engine is up.
-pub(crate) fn worker() {
-    let mut revision = u64::MAX;
-    let mut inputs: Vec<In> = (0..INPUTS).map(|_| In::new("")).collect();
-    let mut tries = Instant::now() - Duration::from_secs(10);
-    let mut lead = Lead::new(RATE, Instant::now());
-    // The pace: 2 milliseconds (5 milliseconds on the wall clock) while sound comes in or goes out, 20 milliseconds once
-    // all was silent for 4 seconds (Ward-Beck-Audio-Tap#38). Why: with nothing routed the matrix mixed silence 200 times
-    // a second.
-    let mut pace = Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST);
-    let mut output_flows = Vec::new();
-    loop {
-        let now_revision = REVISION.load(Ordering::Acquire);
-        if now_revision != revision {
-            revision = now_revision;
-            pace.wake(Instant::now()); // a change by the user runs at the short pace at once
-            let wanted: Vec<String> = lock(rack()).inputs.iter().map(|state| state.flow.clone()).collect();
-            for (input, want) in inputs.iter_mut().zip(&wanted) {
-                if input.source != *want {
-                    *input = In::new(want);
-                }
-            }
-            output_flows = ensure_outputs();
-            tries = Instant::now() - Duration::from_secs(10);
+/// Why: `pass` (wbs_rackio `BlockWorker`) does one block and comes back, so a test can drive the mix one pass at a time.
+struct Worker {
+    seen_revision: Seen,
+    inputs: Vec<In>,
+    /// Opens the inputs that are not open, at most once a second.
+    tries: Every,
+    lead: Lead,
+    /// The pace: 2 milliseconds (5 milliseconds on the wall clock) while sound comes in or goes out, 20 milliseconds once
+    /// all was silent for 4 seconds (Ward-Beck-Audio-Tap#38). Why: with nothing routed the matrix mixed silence 200 times
+    /// a second.
+    pace: Pace,
+    output_flows: Vec<Arc<MxlFlow>>,
+}
+
+impl Worker {
+    /// Makes the worker with no input open and no output made yet.
+    fn new() -> Worker {
+        Worker {
+            seen_revision: Seen::new(),
+            inputs: (0..INPUTS).map(|_| In::new("")).collect(),
+            tries: Every::new(Duration::from_secs(1)),
+            lead: Lead::new(RATE, Instant::now()),
+            pace: Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST),
+            output_flows: Vec::new(),
         }
-        for (number, input) in inputs.iter_mut().enumerate() {
+    }
+
+    /// After a change by the user (a new revision): takes the flows that the inputs have now, and makes the outputs
+    /// again.
+    fn follow_settings(&mut self) {
+        if !self.seen_revision.changed(&REVISION) {
+            return;
+        }
+        self.pace.wake(Instant::now()); // a change by the user runs at the short pace at once
+        let wanted: Vec<String> = lock(rack()).inputs.iter().map(|state| state.flow.clone()).collect();
+        for (input, want) in self.inputs.iter_mut().zip(&wanted) {
+            if input.source != *want {
+                *input = In::new(want);
+            }
+        }
+        self.output_flows = ensure_outputs();
+        self.tries.now();
+    }
+
+    /// Lets the readers of the flows that were made again go.
+    fn release_replaced(&mut self) {
+        for (number, input) in self.inputs.iter_mut().enumerate() {
             if input.replaced() {
                 lock(rack()).opened[number] = false;
                 *input = In::new(&input.source.clone());
-                tries = Instant::now() - Duration::from_secs(10);
+                self.tries.now();
             }
         }
-        if inputs.iter().any(|input| !input.source.is_empty() && input.reader.is_none()) && tries.elapsed() >= Duration::from_secs(1) {
-            tries = Instant::now();
-            let mut why: Vec<String> = Vec::new();
-            for (number, input) in inputs.iter_mut().enumerate() {
-                if input.source.is_empty() || input.reader.is_some() {
-                    continue;
-                }
-                match Reader::open(&input.source) {
-                    Some(reader) if (1..=MAX_CHANNELS).contains(&reader.channels()) => {
-                        if reader.rate() != RATE {
-                            why.push(format!("IN {}: {} Hz (the matrix runs at 48 kHz)", number + 1, reader.rate()));
-                        }
-                        input.cursor = reader.head().unwrap_or(0);
-                        let mut rack = lock(rack());
-                        rack.inputs[number].label = reader.label();
-                        rack.inputs[number].channels = reader.channels();
-                        rack.opened[number] = true;
-                        input.reader = Some(reader);
-                    }
-                    Some(reader) => why.push(format!("IN {}: {} channels (1 … {MAX_CHANNELS})", number + 1, reader.channels())),
-                    None => why.push(format!("IN {}: {} not found", number + 1, input.source)),
-                }
-            }
-            lock(rack()).error = why.join("; ");
-        } else if inputs.iter().all(|input| input.source.is_empty() || input.reader.is_some()) {
+    }
+
+    /// Opens the inputs that are not open, at most once a second. With none missing, clears an error that is not about
+    /// a rate.
+    fn open_missing(&mut self) {
+        if !self.inputs.iter().any(|input| !input.source.is_empty() && input.reader.is_none()) {
             let mut rack = lock(rack());
             if !rack.error.is_empty() && !rack.error.contains("Hz") {
                 rack.error.clear();
             }
+            return;
         }
-        {
-            // a reader whose writer went away is closed by the take: its return lights again
-            let mut rack = lock(rack());
-            for (number, input) in inputs.iter().enumerate() {
-                if input.reader.is_none() {
-                    rack.opened[number] = false;
-                }
+        if !self.tries.due(Instant::now()) {
+            return;
+        }
+        let mut problems: Vec<String> = Vec::new();
+        for (number, input) in self.inputs.iter_mut().enumerate() {
+            if input.source.is_empty() || input.reader.is_some() {
+                continue;
+            }
+            open_input(number, input, &mut problems);
+        }
+        lock(rack()).error = problems.join("; ");
+    }
+
+    /// Says which inputs have no reader. Why: a reader whose writer went away is closed by the take, and its return
+    /// lights again.
+    fn mark_closed(&self) {
+        let mut rack = lock(rack());
+        for (number, input) in self.inputs.iter().enumerate() {
+            if input.reader.is_none() {
+                rack.opened[number] = false;
             }
         }
-        let frame_count = frames(&mut inputs, &mut lead, Instant::now());
+    }
+}
+
+impl BlockWorker for Worker {
+    /// Follows the settings, lets the flows that were made again go, and opens what is missing.
+    fn rewire(&mut self) {
+        self.follow_settings();
+        self.release_replaced();
+        self.open_missing();
+        self.mark_closed();
+    }
+
+    /// Mixes the block that is due through the matrix and writes the outputs. Gives the time to wait before the next
+    /// pass.
+    fn mix_block(&mut self) -> Duration {
+        let frame_count = frames(&mut self.inputs, &mut self.lead, Instant::now());
         if frame_count == 0 {
-            std::thread::sleep(if pace.resting(Instant::now()) { MIXER_REST } else { Duration::from_millis(5) });
-            continue;
+            return block_loop::wait_without_a_block(&self.pace);
         }
-        let blocks: Vec<Vec<Vec<f64>>> = inputs.iter_mut().map(|input| if input.reader.is_some() { input.take(frame_count) } else { Vec::new() }).collect();
-        let single_precision = |block: &Vec<Vec<f64>>| -> Vec<Vec<f32>> { block.iter().map(|channel| channel.iter().map(|&sample| sample as f32).collect()).collect() };
-        let mixed = {
-            let mut rack = lock(rack());
-            for (state, block) in rack.inputs.iter_mut().zip(&blocks) {
-                if block.is_empty() {
-                    state.peak.clear();
-                } else {
-                    peaks(&single_precision(block), &mut state.peak);
-                }
-            }
-            let widths: Vec<usize> = rack.outputs.iter().map(|state| state.channels).collect();
-            let mixed = rack.matrix.process(&blocks, &widths, frame_count);
-            for (state, block) in rack.outputs.iter_mut().zip(&mixed) {
-                peaks(&single_precision(block), &mut state.peak);
-            }
-            mixed
-        };
-        for (flow, block) in output_flows.iter().zip(&mixed).take(OUTPUTS) {
+        let blocks: Blocks = self.inputs.iter_mut().map(|input| if input.reader.is_some() { input.take(frame_count) } else { Vec::new() }).collect();
+        let mixed = mix(&blocks, frame_count);
+        for (flow, block) in self.output_flows.iter().zip(&mixed).take(OUTPUTS) {
             if flow.channel_count == block.len() {
                 wbs_mxl::write_planar(flow, block);
             }
         }
         // On the wall clock (no input runs) a pass each 5 milliseconds is enough.
         // Sound in or out keeps the short pace; at rest one pass each 20 milliseconds.
-        let wait = pace.after(blocks.iter().any(|block| loud64(block)) || mixed.iter().any(|block| loud64(block)), Instant::now());
-        std::thread::sleep(if wait == MIXER_REST || lead.at().is_some() { wait } else { Duration::from_millis(5) });
+        let wait = self.pace.after(blocks.iter().any(|block| loud64(block)) || mixed.iter().any(|block| loud64(block)), Instant::now());
+        if wait == MIXER_REST || self.lead.at().is_some() { wait } else { Duration::from_millis(5) }
+    }
+}
+
+/// Opens input `number` at its head and takes its label and width, or says in `problems` why not. A rate that is not
+/// the matrix's is a problem, but the input is read all the same.
+fn open_input(number: usize, input: &mut In, problems: &mut Vec<String>) {
+    match Reader::open(&input.source) {
+        Some(reader) if (1..=MAX_CHANNELS).contains(&reader.channels()) => {
+            if reader.rate() != RATE {
+                problems.push(format!("IN {}: {} Hz (the matrix runs at 48 kHz)", number + 1, reader.rate()));
+            }
+            input.cursor = reader.head().unwrap_or(0);
+            let mut rack = lock(rack());
+            rack.inputs[number].label = reader.label();
+            rack.inputs[number].channels = reader.channels();
+            rack.opened[number] = true;
+            input.reader = Some(reader);
+        }
+        Some(reader) => problems.push(format!("IN {}: {} channels (1 … {MAX_CHANNELS})", number + 1, reader.channels())),
+        None => problems.push(format!("IN {}: {} not found", number + 1, input.source)),
+    }
+}
+
+/// Gives a block as 32-bit samples. Why: the peak meters read 32-bit samples.
+fn single_precision(block: &[Vec<f64>]) -> Vec<Vec<f32>> {
+    block.iter().map(|channel| channel.iter().map(|&sample| sample as f32).collect()).collect()
+}
+
+/// Puts the blocks of the inputs through the matrix and sets the meters, all under one lock. Gives the blocks of the
+/// outputs.
+fn mix(blocks: &[Vec<Vec<f64>>], frame_count: usize) -> Blocks {
+    let mut rack = lock(rack());
+    for (state, block) in rack.inputs.iter_mut().zip(blocks) {
+        if block.is_empty() {
+            state.peak.clear();
+        } else {
+            peaks(&single_precision(block), &mut state.peak);
+        }
+    }
+    let widths: Vec<usize> = rack.outputs.iter().map(|state| state.channels).collect();
+    let mixed = rack.matrix.process(blocks, &widths, frame_count);
+    for (state, block) in rack.outputs.iter_mut().zip(&mixed) {
+        peaks(&single_precision(block), &mut state.peak);
+    }
+    mixed
+}
+
+/// Runs the matrix on this thread for ever: each pass opens the inputs, takes a block at the pace of an input that
+/// runs in real time (or of the wall clock, `frames`), mixes it and writes every output.
+///
+/// Why: plugin.rs starts it once the MXL engine is up. The two steps are those of wbs_rackio `BlockWorker`; the loop is
+/// not `block_loop::run`, which would give this thread real-time priority, and the matrix runs at ordinary priority.
+pub(crate) fn worker() {
+    let mut worker = Worker::new();
+    loop {
+        let wait = worker.pass();
+        std::thread::sleep(wait);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::Ordering;
 
     /// The first input is fed by the output of the mixer itself: the output runs on, in real time, with and
     /// without another input (Ward-Beck-Audio-Tap#52).
@@ -262,5 +336,58 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&folder);
         assert!(all.abs_diff(5 * 48000) < 12_000, "{all} frames in 5 s");
+    }
+
+    /// One pass writes the sum of two inputs, sample by sample, onto the output that has both at 0 decibels.
+    #[test]
+    fn a_pass_writes_every_sample_of_the_crosspoints() {
+        const FRAMES: usize = 480;
+        let source = |id: &str| {
+            let media = engine();
+            let flow = Arc::new(MxlFlow::new(&media.shm_base_dir(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
+            flow.birth();
+            flow.set_clock_locked(false);
+            wbs_mxl::register_flow(flow.clone());
+            flow
+        };
+        let (first, second) = (source("wbs-matrix-test-first"), source("wbs-matrix-test-second"));
+        {
+            let mut rack = lock(rack());
+            rack.inputs[0].flow = first.flow_id.clone();
+            rack.inputs[1].flow = second.flow_id.clone();
+            for input in 0..2 {
+                rack.matrix.crosspoints[input][0] = crate::Crosspoint { on: true, decibels: 0.0, milliseconds: 0.0 };
+            }
+        }
+        REVISION.fetch_add(1, Ordering::AcqRel);
+        let mut worker = Worker::new();
+        // A clock from the future gives no frames: the first pass only opens the inputs and makes the outputs.
+        worker.lead = Lead::new(RATE, Instant::now() + Duration::from_secs(60));
+        worker.pass();
+        for flow in &worker.output_flows {
+            flow.birth();
+            flow.set_clock_locked(false);
+        }
+        let samples = |scale: f64| -> Vec<f64> { (0..FRAMES).map(|frame| scale * (frame + 1) as f64 / FRAMES as f64).collect() };
+        let (first_block, second_block) = (samples(0.5), samples(-0.25));
+        first.write_planar(std::slice::from_ref(&first_block));
+        second.write_planar(std::slice::from_ref(&second_block));
+        worker.lead = Lead::new(RATE, Instant::now() - Duration::from_millis(200));
+
+        worker.pass();
+
+        let output = &worker.output_flows[0];
+        let written = output.read_planar((output.write_head() + output.buffer_length - FRAMES) % output.buffer_length, FRAMES);
+        for frame in 0..FRAMES {
+            // The samples go through the source rings as 32 bits.
+            let expected = f64::from(first_block[frame] as f32) + f64::from(second_block[frame] as f32);
+            assert_eq!(written[0][frame], expected as f32, "output 1, frame {frame}");
+            assert_eq!(written[1][frame], expected as f32, "output 1, second channel, frame {frame}");
+        }
+        let mut rack = lock(rack());
+        for input in 0..2 {
+            rack.inputs[input].flow.clear();
+            rack.matrix.crosspoints[input][0] = crate::Crosspoint::OFF;
+        }
     }
 }
