@@ -61,6 +61,14 @@
           "kind": "text"
         },
         {
+          "path": "matrix/in/N/group",
+          "kind": "number",
+          "min": 0.0,
+          "max": 8.0,
+          "step": 1.0,
+          "unit": ""
+        },
+        {
           "path": "matrix/out/N/channels",
           "kind": "number",
           "min": 1.0,
@@ -69,8 +77,20 @@
           "unit": ""
         },
         {
+          "path": "matrix/out/N/excluded",
+          "kind": "text"
+        },
+        {
           "path": "matrix/out/N/name",
           "kind": "text"
+        },
+        {
+          "path": "matrix/out/N/own",
+          "kind": "number",
+          "min": 0.0,
+          "max": 16.0,
+          "step": 1.0,
+          "unit": ""
         },
         {
           "path": "matrix/preset",
