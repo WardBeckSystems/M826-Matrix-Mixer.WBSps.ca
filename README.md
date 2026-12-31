@@ -233,28 +233,7 @@ Hold the model number M826 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#matrix](https://xtm.wbsps.ca/#matrix). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**M826 Matrix Mixer**
-
-1. PICK the sources on the input modules.
-2. PUSH MIX-MINUS, 1:1 or CLEAR to start.
-3. PUSH a dark key: input left, output top.
-4. TURN LEVEL to set that CROSSPOINT.
-5. TURN DELAY to make it later.
-6. WATCH the bar of the output move.
-
-**M826 Matrix Mixer Inputs**
-
-1. PUSH a screen at INPUTS.
-2. PICK a flow from the list.
-3. WATCH the bar move with the sound.
-
-**M826 Matrix Mixer Outputs**
-
-1. PUSH the yellow screen of an OUT.
-2. TYPE a name, 8 characters at most.
-3. PUSH the CH screen below the name.
-4. PICK the number of channels.
-5. WATCH the bar move with the sound.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 ## Controls
