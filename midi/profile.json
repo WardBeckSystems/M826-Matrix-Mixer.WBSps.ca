@@ -32,12 +32,40 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
+          "path": "inputs/matrix/inN-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/matrix/inN-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/matrix/inN-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
           "path": "matrix/N/N/delay",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 1000.0,
@@ -46,6 +74,7 @@
         },
         {
           "path": "matrix/N/N/level",
+          "group": "parameter",
           "kind": "number",
           "min": -80.0,
           "max": 10.0,
@@ -54,14 +83,17 @@
         },
         {
           "path": "matrix/N/N/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "matrix/in/N",
+          "group": "parameter",
           "kind": "text"
         },
         {
           "path": "matrix/in/N/group",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 8.0,
@@ -70,6 +102,7 @@
         },
         {
           "path": "matrix/out/N/channels",
+          "group": "parameter",
           "kind": "number",
           "min": 1.0,
           "max": 16.0,
@@ -78,14 +111,17 @@
         },
         {
           "path": "matrix/out/N/excluded",
+          "group": "parameter",
           "kind": "text"
         },
         {
           "path": "matrix/out/N/name",
+          "group": "parameter",
           "kind": "text"
         },
         {
           "path": "matrix/out/N/own",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 16.0,
@@ -94,6 +130,7 @@
         },
         {
           "path": "matrix/preset",
+          "group": "parameter",
           "kind": "enum",
           "options": [
             "mixminus",
