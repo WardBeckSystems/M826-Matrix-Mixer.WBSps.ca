@@ -56,6 +56,156 @@ Built for mix-minus feeds to remotes, press feeds, and many outputs from many in
 - **Mix-minus returns:** an output paired with a listener's input hears everything except the listener's own audio, followed along the signal path as inputs and routes change (read once a second); input groups and single inputs can be left out; the face lists what each return hears, and an IS-07 tally lights when the listener's input is missing. Your levels and delays are kept.
 - **Presets:** MIX-MINUS (output n becomes the return of input n), 1:1, and CLEAR. Presets keep the delays.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+- M826 Matrix Mixer
+- M826 Matrix Mixer Inputs
+- M826 Matrix Mixer Outputs
+
+### M826 Matrix Mixer
+
+#### What it is for
+
+The centre of the M826 decides which inputs go to which outputs, how loud and how late. Use it for monitor feeds, for clean returns and for each mix that needs its own balance.
+
+#### How it works
+
+The grid has 16 inputs at the left and 16 outputs at the top. Each crosspoint has its own switch, level and delay, and an output is the sum of its lit crosspoints. The Audio Tap makes the sum at 48 kHz. Each change takes 10 ms, so you hear no click. A mono input feeds each channel of the output, and a wider input is folded down.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Grid** | Turns a crosspoint on or off, and selects it for the controls at the right. A lit key is on. |
+| 2 | **CROSSPOINT** | Shows the selected crosspoint: the input, then the output. |
+| 3 | **ON** | Turns the selected crosspoint on or off. |
+| 4 | **LEVEL** | Sets the level of the crosspoint from OFF to +10 dB, in steps of 0.5 dB. It starts at 0 dB. Click the screen to type a value; double-click the knob for 0 dB. |
+| 5 | **DELAY** | Sets the delay of the crosspoint from 0 to 1000 ms, in steps of 0.5 ms. Click the screen to type a value. |
+| 6 | **MIX-MINUS** | Makes each output the return of the input with the same number: all inputs but that one. The levels stay. |
+| 7 | **1:1** | Sends input 1 to output 1, input 2 to output 2, and so on, at 0 dB. |
+| 8 | **CLEAR** | Turns all crosspoints off and ends the returns. The delays stay. |
+| 9 | **OUT OWN** | On the MIX-MINUS module that the bucket shows with a running Audio Tap. Selects whose return the output is, or NOT A RETURN. The output then leaves out that input. |
+| 10 | **HEARS** | On the MIX-MINUS module that the bucket shows with a running Audio Tap. Lists what the return carries, and why an input is left out. |
+| 11 | **GROUP** | On the MIX-MINUS module that the bucket shows with a running Audio Tap. Puts an input in group 1 to 8, or in none. A return leaves out all inputs of the listener's group. |
+
+#### How to mix three sources to one output
+
+1. Pick the three flows at IN 1, IN 2 and IN 3.
+2. Push the three grid keys in the column of output 1.
+3. Turn LEVEL after each push to set that source.
+4. Pick the flow of output 1 in the receiver.
+
+**Result:** The receiver hears the three sources, each at its own level.
+
+#### How to delay a loudspeaker feed
+
+1. Push the grid key of the source and the output two times, so that it stays on.
+2. Make sure that CROSSPOINT shows the correct pair.
+3. Click the DELAY screen and type the time.
+
+**Result:** Only this output is late. The same source on other outputs does not change.
+
+#### How to make clean returns for callers
+
+1. Pick caller 1 at IN 1, caller 2 at IN 2, and so on.
+2. Push MIX-MINUS.
+3. Send output 1 to caller 1, output 2 to caller 2, and so on.
+
+**Result:** Each caller hears all others, but not the own voice.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| You selected a crosspoint to set it, and it went off. | A push selects the crosspoint and also toggles it. | Push the key again, or push ON. |
+| A crosspoint of a return does not come on. | The input is the listener's own sound, and a return never carries it. | Set the output to NOT A RETURN when you want a normal mix. |
+| The output is silent, but the key is lit. | LEVEL is at OFF, or the input has no flow. | Double-click LEVEL, and look at the screen of the input. |
+
+### M826 Matrix Mixer Inputs
+
+#### What it is for
+
+This part of the M826 selects the 16 flows that go into the matrix. Look here first when an output is silent.
+
+#### How it works
+
+Each input takes one flow of 48 kHz from the Audio Tap. The list leaves out the outputs of the matrix itself. A green screen has a flow, and a red one has none. The bar shows the level before the crosspoints. One module has IN 1 to IN 8, and the other has IN 9 to IN 16.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **IN screens** | Select the flow of the input. The name is green while the flow is there. |
+| 2 | **Level bars** | Show the level of the input from −60 to 0 dBFS. |
+
+#### How to bring a source into the matrix
+
+1. Click the screen of a free input.
+2. Pick the flow in the list.
+3. Wait until the screen is green.
+4. Look at the bar for level.
+
+**Result:** The input is ready, and its row in the grid can feed an output.
+
+#### How to replace a source without a new mix
+
+1. Click the screen of the input that you want to replace.
+2. Pick the new flow.
+
+**Result:** All crosspoints of the input stay, and the outputs carry the new source.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| Your flow is not in the list. | It does not run at 48 kHz, or it is an output of the matrix. | Set the sender to 48 kHz. |
+| The screen is green, but the bar stays empty. | The flow is there, but it carries silence. | Look for a mute at the sender. |
+
+### M826 Matrix Mixer Outputs
+
+#### What it is for
+
+This part of the M826 names the 16 outputs and sets their width. Use it to give each mix a name that the users of the flow know.
+
+#### How it works
+
+Each output is a flow of the Audio Tap, wbs-matrix-out1 to wbs-matrix-out16. It carries the sum of the crosspoints in its column. The name on the yellow screen is the name in the source lists. An output starts with the name MTX and its number, and with two channels. Four modules have four outputs each.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Name screens** | Hold the name of the output, 8 characters at most. Click to write. |
+| 2 | **CH** | Selects the number of channels: 1, 2, 4, 6, 8, 12 or 16. It is green when an input with a flow is in the mix. |
+| 3 | **Level bars** | Show the level of the output from −60 to 0 dBFS. |
+
+#### How to give a mix to another room
+
+1. Click the yellow screen and write the name of the room.
+2. Click CH and pick 2.
+3. Look at the bar: it must move.
+4. Open the source list of the receiver and pick the name.
+
+**Result:** The room hears the mix with the level that the bar shows.
+
+#### How to make a mono feed
+
+1. Click CH of the output.
+2. Pick 1.
+
+**Result:** The flow has one channel, with all inputs folded down to it.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| CH is red. | No input with a flow is on in this column. | Turn on a crosspoint of the output. |
+| The bar is at the top. | Too many sources add up on the output. | Lower LEVEL of the crosspoints in this column. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

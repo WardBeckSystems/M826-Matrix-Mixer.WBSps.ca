@@ -1,0 +1,247 @@
+{
+  "modules": [
+    {
+      "model": "M826",
+      "name": "Matrix Mixer",
+      "purpose": "The centre of the M826 decides which inputs go to which outputs, how loud and how late. Use it for monitor feeds, for clean returns and for each mix that needs its own balance.",
+      "works": "The grid has 16 inputs at the left and 16 outputs at the top. Each crosspoint has its own switch, level and delay, and an output is the sum of its lit crosspoints. The Audio Tap makes the sum at 48 kHz. Each change takes 10 ms, so you hear no click. A mono input feeds each channel of the output, and a wider input is folded down.",
+      "controls": [
+        {
+          "name": "Grid",
+          "does": "Turns a crosspoint on or off, and selects it for the controls at the right. A lit key is on.",
+          "match": [
+            ".mtx-xp"
+          ]
+        },
+        {
+          "name": "CROSSPOINT",
+          "does": "Shows the selected crosspoint: the input, then the output.",
+          "match": [
+            ".mtx-sel"
+          ]
+        },
+        {
+          "name": "ON",
+          "does": "Turns the selected crosspoint on or off.",
+          "match": [
+            "[data-mtx-on]"
+          ]
+        },
+        {
+          "name": "LEVEL",
+          "does": "Sets the level of the crosspoint from OFF to +10 dB, in steps of 0.5 dB. It starts at 0 dB. Click the screen to type a value; double-click the knob for 0 dB.",
+          "match": [
+            "[data-mtx-knob=\"level\"]",
+            "[data-mtx-type=\"level\"]"
+          ]
+        },
+        {
+          "name": "DELAY",
+          "does": "Sets the delay of the crosspoint from 0 to 1000 ms, in steps of 0.5 ms. Click the screen to type a value.",
+          "match": [
+            "[data-mtx-knob=\"delay\"]",
+            "[data-mtx-type=\"delay\"]"
+          ]
+        },
+        {
+          "name": "MIX-MINUS",
+          "does": "Makes each output the return of the input with the same number: all inputs but that one. The levels stay.",
+          "match": [
+            "[data-mtx-preset=\"mixminus\"]"
+          ]
+        },
+        {
+          "name": "1:1",
+          "does": "Sends input 1 to output 1, input 2 to output 2, and so on, at 0 dB.",
+          "match": [
+            "[data-mtx-preset=\"diagonal\"]"
+          ]
+        },
+        {
+          "name": "CLEAR",
+          "does": "Turns all crosspoints off and ends the returns. The delays stay.",
+          "match": [
+            "[data-mtx-preset=\"clear\"]"
+          ]
+        },
+        {
+          "name": "OUT OWN",
+          "where": "On the MIX-MINUS module that the bucket shows with a running Audio Tap",
+          "does": "Selects whose return the output is, or NOT A RETURN. The output then leaves out that input."
+        },
+        {
+          "name": "HEARS",
+          "where": "On the MIX-MINUS module that the bucket shows with a running Audio Tap",
+          "does": "Lists what the return carries, and why an input is left out."
+        },
+        {
+          "name": "GROUP",
+          "where": "On the MIX-MINUS module that the bucket shows with a running Audio Tap",
+          "does": "Puts an input in group 1 to 8, or in none. A return leaves out all inputs of the listener's group."
+        }
+      ],
+      "tasks": [
+        {
+          "title": "mix three sources to one output",
+          "steps": [
+            "Pick the three flows at IN 1, IN 2 and IN 3.",
+            "Push the three grid keys in the column of output 1.",
+            "Turn LEVEL after each push to set that source.",
+            "Pick the flow of output 1 in the receiver."
+          ],
+          "result": "The receiver hears the three sources, each at its own level."
+        },
+        {
+          "title": "delay a loudspeaker feed",
+          "steps": [
+            "Push the grid key of the source and the output two times, so that it stays on.",
+            "Make sure that CROSSPOINT shows the correct pair.",
+            "Click the DELAY screen and type the time."
+          ],
+          "result": "Only this output is late. The same source on other outputs does not change."
+        },
+        {
+          "title": "make clean returns for callers",
+          "steps": [
+            "Pick caller 1 at IN 1, caller 2 at IN 2, and so on.",
+            "Push MIX-MINUS.",
+            "Send output 1 to caller 1, output 2 to caller 2, and so on."
+          ],
+          "result": "Each caller hears all others, but not the own voice."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "You selected a crosspoint to set it, and it went off.",
+          "cause": "A push selects the crosspoint and also toggles it.",
+          "remedy": "Push the key again, or push ON."
+        },
+        {
+          "sign": "A crosspoint of a return does not come on.",
+          "cause": "The input is the listener's own sound, and a return never carries it.",
+          "remedy": "Set the output to NOT A RETURN when you want a normal mix."
+        },
+        {
+          "sign": "The output is silent, but the key is lit.",
+          "cause": "LEVEL is at OFF, or the input has no flow.",
+          "remedy": "Double-click LEVEL, and look at the screen of the input."
+        }
+      ]
+    },
+    {
+      "model": "M826",
+      "name": "Matrix Mixer Inputs",
+      "purpose": "This part of the M826 selects the 16 flows that go into the matrix. Look here first when an output is silent.",
+      "works": "Each input takes one flow of 48 kHz from the Audio Tap. The list leaves out the outputs of the matrix itself. A green screen has a flow, and a red one has none. The bar shows the level before the crosspoints. One module has IN 1 to IN 8, and the other has IN 9 to IN 16.",
+      "controls": [
+        {
+          "name": "IN screens",
+          "does": "Select the flow of the input. The name is green while the flow is there.",
+          "match": [
+            "[data-mtx-in]"
+          ]
+        },
+        {
+          "name": "Level bars",
+          "does": "Show the level of the input from −60 to 0 dBFS.",
+          "match": [
+            ".mtx-bar"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "bring a source into the matrix",
+          "steps": [
+            "Click the screen of a free input.",
+            "Pick the flow in the list.",
+            "Wait until the screen is green.",
+            "Look at the bar for level."
+          ],
+          "result": "The input is ready, and its row in the grid can feed an output."
+        },
+        {
+          "title": "replace a source without a new mix",
+          "steps": [
+            "Click the screen of the input that you want to replace.",
+            "Pick the new flow."
+          ],
+          "result": "All crosspoints of the input stay, and the outputs carry the new source."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "Your flow is not in the list.",
+          "cause": "It does not run at 48 kHz, or it is an output of the matrix.",
+          "remedy": "Set the sender to 48 kHz."
+        },
+        {
+          "sign": "The screen is green, but the bar stays empty.",
+          "cause": "The flow is there, but it carries silence.",
+          "remedy": "Look for a mute at the sender."
+        }
+      ]
+    },
+    {
+      "model": "M826",
+      "name": "Matrix Mixer Outputs",
+      "purpose": "This part of the M826 names the 16 outputs and sets their width. Use it to give each mix a name that the users of the flow know.",
+      "works": "Each output is a flow of the Audio Tap, wbs-matrix-out1 to wbs-matrix-out16. It carries the sum of the crosspoints in its column. The name on the yellow screen is the name in the source lists. An output starts with the name MTX and its number, and with two channels. Four modules have four outputs each.",
+      "controls": [
+        {
+          "name": "Name screens",
+          "does": "Hold the name of the output, 8 characters at most. Click to write.",
+          "match": [
+            "[data-mtx-name]"
+          ]
+        },
+        {
+          "name": "CH",
+          "does": "Selects the number of channels: 1, 2, 4, 6, 8, 12 or 16. It is green when an input with a flow is in the mix.",
+          "match": [
+            "[data-mtx-width]"
+          ]
+        },
+        {
+          "name": "Level bars",
+          "does": "Show the level of the output from −60 to 0 dBFS.",
+          "match": [
+            ".mtx-bar"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "give a mix to another room",
+          "steps": [
+            "Click the yellow screen and write the name of the room.",
+            "Click CH and pick 2.",
+            "Look at the bar: it must move.",
+            "Open the source list of the receiver and pick the name."
+          ],
+          "result": "The room hears the mix with the level that the bar shows."
+        },
+        {
+          "title": "make a mono feed",
+          "steps": [
+            "Click CH of the output.",
+            "Pick 1."
+          ],
+          "result": "The flow has one channel, with all inputs folded down to it."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "CH is red.",
+          "cause": "No input with a flow is on in this column.",
+          "remedy": "Turn on a crosspoint of the output."
+        },
+        {
+          "sign": "The bar is at the top.",
+          "cause": "Too many sources add up on the output.",
+          "remedy": "Lower LEVEL of the crosspoints in this column."
+        }
+      ]
+    }
+  ]
+}
