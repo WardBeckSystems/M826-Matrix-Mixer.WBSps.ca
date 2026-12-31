@@ -14,7 +14,7 @@ use wbs_rackio::block_loop::{self, BlockWorker, Seen};
 use wbs_rackio::lead::Lead;
 use wbs_rackio::opener::Opener;
 use wbs_rackio::pace::{loud, loud64, Pace, MIXER_REST};
-use wbs_rackio::{hold_peak, lock, real_time, Buffers, HeldReader, MAXIMUM_BLOCK};
+use wbs_rackio::{hold_peak, lock, Buffers, HeldReader, MAXIMUM_BLOCK};
 
 /// One input of the worker. The opener has the name of its flow.
 #[derive(Default)]
@@ -221,16 +221,10 @@ impl BlockWorker for Worker {
 /// Runs the matrix on this thread for ever: each pass takes a block at the pace of an input that runs in real time (or of
 /// the wall clock, `frames`), mixes it and writes every output.
 ///
-/// Why: plugin.rs starts it once the MXL (Media eXchange Layer) engine is up. The two steps are those of wbs_rackio
-/// `BlockWorker`; the loop is not `block_loop::run`, which would give this thread real-time priority, and the matrix runs
-/// at ordinary priority. It is an audio thread all the same: wbs_mxl leaves its file work to another thread.
+/// Why: plugin.rs starts it once the MXL (Media eXchange Layer) engine is up. The loop is the
+/// shared one of wbs_rackio, at ordinary priority as always.
 pub(crate) fn worker() {
-    let mut worker = Worker::new(Instant::now, Opener::start("matrix-open", INPUTS, MatrixClerk));
-    real_time::declare_audio_thread();
-    loop {
-        let wait = worker.pass();
-        std::thread::sleep(wait);
-    }
+    block_loop::run_at_ordinary_priority(|| Worker::new(Instant::now, Opener::start("matrix-open", INPUTS, MatrixClerk)), None);
 }
 
 /// The recorded blocks of a run.
