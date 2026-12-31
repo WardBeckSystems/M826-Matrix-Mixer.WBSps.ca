@@ -231,7 +231,7 @@ export class MatrixView {
     const typeScreen = at('[data-mtx-type]');
     if (typeScreen) {
       const isLevel = typeScreen.dataset.mtxType === 'level';
-      openDotKeyboard({ title: `${this.selected[0]}>${this.selected[1]} ${isLevel ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: isLevel ? String(crosspoint.db) : String(crosspoint.ms), max: 7, done: (typed) => {
+      openDotKeyboard({ title: `${this.selected[0]}>${this.selected[1]} ${isLevel ? 'LEVEL DB (OFF = -80)' : 'DELAY MS (0 … 1000)'}`, value: isLevel ? String(crosspoint.db) : String(crosspoint.ms), maximum: 7, done: (typed) => {
         const number = typed.trim() === 'OFF' ? OFF_DECIBELS : parseFloat(typed);
         if (!Number.isFinite(number)) return;
         this.setSelected(isLevel ? { db: Math.max(OFF_DECIBELS, Math.min(TOP_DECIBELS, number)) } : { ms: Math.max(0, Math.min(LONGEST_DELAY_MILLISECONDS, number)) });
@@ -265,7 +265,7 @@ export class MatrixView {
     const nameScreen = at('[data-mtx-name]');
     if (nameScreen) {
       const output = +nameScreen.dataset.mtxName!;
-      openDotKeyboard({ title: `M826 OUT ${output} NAME`, value: matrix.state.outputs[output - 1]!.name, max: SCREEN_CHARACTERS, done: (typed) => matrix.set({ out: output, name: typed.trim() || `OUT ${output}` }) });
+      openDotKeyboard({ title: `M826 OUT ${output} NAME`, value: matrix.state.outputs[output - 1]!.name, maximum: SCREEN_CHARACTERS, done: (typed) => matrix.set({ out: output, name: typed.trim() || `OUT ${output}` }) });
       return;
     }
     const widthScreen = at('[data-mtx-width]');
