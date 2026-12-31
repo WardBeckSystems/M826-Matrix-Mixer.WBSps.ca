@@ -1,7 +1,7 @@
 [package]
 name = "wbs-m826"
 description = "M826 Matrix Mixer: 16 MXL flows in, 16 out, a crosspoint at each (level, on, delay 0 … 1000 ms), click-free; mix-minus returns that follow routing"
-version = "26.12.30"
+version = "26.12.31"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
