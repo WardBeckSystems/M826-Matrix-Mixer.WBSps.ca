@@ -3,7 +3,7 @@
 //!
 //! Why a separate file: the host sees the matrix only through it (as the A566's plugin.rs).
 
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The plugin. Why: wbs_plugin::register takes a static.
@@ -21,7 +21,7 @@ impl Plugin for MatrixPlugin {
         (path == "/api/matrix").then(|| Ok(json_reply(&crate::status())))
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/matrix").then(|| loads_obj(body).and_then(|body| crate::post(&body)).map(|reply| json_reply(&reply)))
+        (path == "/api/matrix").then(|| loads_object(body).and_then(|body| crate::post(&body)).map(|reply| json_reply(&reply)))
     }
 }
 
@@ -88,36 +88,36 @@ fn hop_in(status: &serde_json::Value, output: usize) -> Option<wbs_plugin::path:
 
 /// Gives the parameters: each crosspoint's ON, LEVEL and DELAY, each input's flow, each output's name and width, and
 /// PRESET. Why: IS-12, IS-07, RPC (Remote Procedure Call), the Stream Deck and LOGIC reach every control.
-pub fn params() -> Vec<wbs_plugin::params::Param> {
-    use wbs_plugin::params::Param;
+pub fn params() -> Vec<wbs_plugin::params::Parameter> {
+    use wbs_plugin::params::Parameter;
     const MODULE: &str = "matrix";
     const ROUTE: &str = "/api/matrix";
-    let mut parameters = vec![Param::options(MODULE, "matrix/preset", "M826 · PRESET", &["mixminus", "diagonal", "clear"]).write(ROUTE, r#"{"preset": $v}"#).on_air()];
+    let mut parameters = vec![Parameter::options(MODULE, "matrix/preset", "M826 · PRESET", &["mixminus", "diagonal", "clear"]).write(ROUTE, r#"{"preset": $v}"#).on_air()];
     for input in 1..=crate::INPUTS {
-        parameters.push(Param::text(MODULE, format!("matrix/in/{input}"), format!("M826 IN {input} · INPUT")).read(ROUTE, format!("/inputs/{}/flow", input - 1)).write(ROUTE, format!(r#"{{"in": {input}, "flow": $v}}"#)).on_air());
+        parameters.push(Parameter::text(MODULE, format!("matrix/in/{input}"), format!("M826 IN {input} · INPUT")).read(ROUTE, format!("/inputs/{}/flow", input - 1)).write(ROUTE, format!(r#"{{"in": {input}, "flow": $v}}"#)).on_air());
     }
     for output in 1..=crate::OUTPUTS {
-        parameters.push(Param::text(MODULE, format!("matrix/out/{output}/name"), format!("M826 OUT {output} · NAME")).read(ROUTE, format!("/outputs/{}/name", output - 1)).write(ROUTE, format!(r#"{{"out": {output}, "name": $v}}"#)));
+        parameters.push(Parameter::text(MODULE, format!("matrix/out/{output}/name"), format!("M826 OUT {output} · NAME")).read(ROUTE, format!("/outputs/{}/name", output - 1)).write(ROUTE, format!(r#"{{"out": {output}, "name": $v}}"#)));
         parameters.push(
-            Param::number(MODULE, format!("matrix/out/{output}/channels"), format!("M826 OUT {output} · CHANNELS"), 1.0, crate::MOST_OUTPUT_CHANNELS as f64, "", 1.0)
+            Parameter::number(MODULE, format!("matrix/out/{output}/channels"), format!("M826 OUT {output} · CHANNELS"), 1.0, crate::MOST_OUTPUT_CHANNELS as f64, "", 1.0)
                 .read(ROUTE, format!("/outputs/{}/channels", output - 1))
                 .write(ROUTE, format!(r#"{{"out": {output}, "channels": $v}}"#)),
         );
     }
     for output in 1..=crate::OUTPUTS {
-        parameters.push(Param::number(MODULE, format!("matrix/out/{output}/own"), format!("M826 OUT {output} · RETURN OF INPUT"), 0.0, crate::INPUTS as f64, "", 1.0).read(ROUTE, format!("/owns/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "own": $v}}"#)).on_air());
-        parameters.push(Param::text(MODULE, format!("matrix/out/{output}/excluded"), format!("M826 OUT {output} · LEFT OUT")).read(ROUTE, format!("/excluded/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "excluded": $v}}"#)).on_air());
+        parameters.push(Parameter::number(MODULE, format!("matrix/out/{output}/own"), format!("M826 OUT {output} · RETURN OF INPUT"), 0.0, crate::INPUTS as f64, "", 1.0).read(ROUTE, format!("/owns/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "own": $v}}"#)).on_air());
+        parameters.push(Parameter::text(MODULE, format!("matrix/out/{output}/excluded"), format!("M826 OUT {output} · LEFT OUT")).read(ROUTE, format!("/excluded/{}", output - 1)).write(ROUTE, format!(r#"{{"return": {output}, "excluded": $v}}"#)).on_air());
     }
     for input in 1..=crate::INPUTS {
-        parameters.push(Param::number(MODULE, format!("matrix/in/{input}/group"), format!("M826 IN {input} · GROUP"), 0.0, f64::from(crate::GROUPS), "", 1.0).read(ROUTE, format!("/groups/{}", input - 1)).write(ROUTE, format!(r#"{{"group": [{input}, $v]}}"#)).on_air());
+        parameters.push(Parameter::number(MODULE, format!("matrix/in/{input}/group"), format!("M826 IN {input} · GROUP"), 0.0, f64::from(crate::GROUPS), "", 1.0).read(ROUTE, format!("/groups/{}", input - 1)).write(ROUTE, format!(r#"{{"group": [{input}, $v]}}"#)).on_air());
     }
     for input in 1..=crate::INPUTS {
         for output in 1..=crate::OUTPUTS {
             let (path, label, pointer) = (format!("matrix/{input}/{output}"), format!("M826 {input}→{output}"), format!("/xp/{}/{}", input - 1, output - 1));
             let body = |key: &str| format!(r#"{{"xp": [{input}, {output}], "{key}": $v}}"#);
-            parameters.push(Param::boolean(MODULE, format!("{path}/on"), format!("{label} · ON")).read(ROUTE, format!("{pointer}/on")).write(ROUTE, body("on")).on_air());
-            parameters.push(Param::number(MODULE, format!("{path}/level"), format!("{label} · LEVEL"), crate::OFF_DECIBELS, crate::TOP_DECIBELS, "dB", 0.1).read(ROUTE, format!("{pointer}/db")).write(ROUTE, body("db")).on_air());
-            parameters.push(Param::number(MODULE, format!("{path}/delay"), format!("{label} · DELAY"), 0.0, crate::LONGEST_DELAY_MILLISECONDS, "ms", 0.1).read(ROUTE, format!("{pointer}/ms")).write(ROUTE, body("ms")).on_air());
+            parameters.push(Parameter::boolean(MODULE, format!("{path}/on"), format!("{label} · ON")).read(ROUTE, format!("{pointer}/on")).write(ROUTE, body("on")).on_air());
+            parameters.push(Parameter::number(MODULE, format!("{path}/level"), format!("{label} · LEVEL"), crate::OFF_DECIBELS, crate::TOP_DECIBELS, "dB", 0.1).read(ROUTE, format!("{pointer}/db")).write(ROUTE, body("db")).on_air());
+            parameters.push(Parameter::number(MODULE, format!("{path}/delay"), format!("{label} · DELAY"), 0.0, crate::LONGEST_DELAY_MILLISECONDS, "ms", 0.1).read(ROUTE, format!("{pointer}/ms")).write(ROUTE, body("ms")).on_air());
         }
     }
     parameters
