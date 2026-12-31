@@ -228,7 +228,9 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
     let rack = lock(rack());
     let mut devices: Vec<wbs_plugin::Device> = rack.inputs.iter().enumerate().map(|(input, state)| wbs_plugin::Device {
         id: format!("in{}", input + 1), label: format!("MATRIX IN {}", input + 1), kind: "matrix-input".into(), on: !state.flow.is_empty(),
-        reads: (!state.flow.is_empty()).then(|| state.flow.clone()).into_iter().collect(), endpoints: vec![format!("/api/matrix#in{}", input + 1)], ..Default::default()
+        reads: (!state.flow.is_empty()).then(|| state.flow.clone()).into_iter().collect(), endpoints: vec![format!("/api/matrix#in{}", input + 1)],
+        // one input place, listed also while nothing is connected (XTM (Ward-Beck XTM console) issue 260)
+        extra: json!({"input_places": 1}), ..Default::default()
     }).collect();
     devices.extend(rack.outputs.iter().enumerate().map(|(output, state)| wbs_plugin::Device {
         id: format!("out{}", output + 1), label: state.name.clone(), kind: "matrix-output".into(), on: (0..INPUTS).any(|input| rack.matrix.effective(input, output).on),
