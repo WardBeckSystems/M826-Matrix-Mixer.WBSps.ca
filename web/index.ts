@@ -123,7 +123,7 @@ function gridHtml(selected: [number, number]): string {
         <button type="button" class="wbs-key" data-mtx-preset="clear" title="CLEAR: every crosspoint off">CLEAR</button>
       </div>
     </div>
-    ${matrix.state.error ? `<div class="mtx-error" title="${escapeMarkup(matrix.state.error)}">${dotName(matrix.state.error.toUpperCase(), 24, '', 'red')}</div>` : ''}
+    <div class="mtx-error${matrix.state.error ? '' : ' mtx-no-error'}" title="${escapeMarkup(matrix.state.error)}">${dotName(matrix.state.error.toUpperCase(), 24, '', 'red')}</div>
     <div class="wbs-mod-does">MATRIX MIXER</div></section>`;
 }
 
