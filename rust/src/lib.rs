@@ -125,6 +125,22 @@ impl Rack {
         }
     }
 
+    /// Copies what the API tells of the rack: all but the sound in the matrix.
+    ///
+    /// Why: the audio thread waits for the lock of the rack, so `status` holds it for this copy only.
+    fn copy_to_tell(&self) -> Rack {
+        Rack {
+            inputs: self.inputs.clone(),
+            outputs: self.outputs.clone(),
+            matrix: self.matrix.without_sound(),
+            error: self.error.clone(),
+            pairings: self.pairings,
+            groups: self.groups,
+            paths: self.paths.clone(),
+            opened: self.opened,
+        }
+    }
+
     /// Gives the inputs as the rule of the returns sees them.
     pub(crate) fn sources(&self) -> Vec<Source> {
         (0..INPUTS).map(|input| Source { flow: self.inputs[input].flow.clone(), path: self.paths[input].clone(), group: self.groups[input] }).collect()
@@ -158,7 +174,9 @@ fn peak_decibels(peak: f32) -> f64 {
 
 /// Gives GET /api/matrix. Why: the face, the parameters and the signal path read it.
 pub fn status() -> Value {
-    status_of(&lock(rack()))
+    // The audio thread waits for this lock: it is held for a copy only, and the text is built after that.
+    let rack = lock(rack()).copy_to_tell();
+    status_of(&rack)
 }
 
 /// Gives the GET /api/matrix answer of rack `rack`. Why: `status` gives the live rack's, the tests a rack of their own.

@@ -164,6 +164,11 @@ impl Matrix {
         Matrix { crosspoints: [[Crosspoint::OFF; OUTPUTS]; INPUTS], returns: [None; OUTPUTS], live: vec![Live::default(); INPUTS * OUTPUTS], rings: vec![Vec::new(); INPUTS], ready: Default::default(), used: Default::default(), write_position: 0 }
     }
 
+    /// Gives a matrix with the same crosspoints and returns, and no ramps and no rings: to look at, not to mix with.
+    pub(crate) fn without_sound(&self) -> Matrix {
+        Matrix { crosspoints: self.crosspoints, returns: self.returns, live: Vec::new(), rings: Vec::new(), ready: Default::default(), used: Default::default(), write_position: 0 }
+    }
+
     /// Sets a preset: "mixminus", "diagonal" (1:1) or "clear". Why: the PRESET keys; the delays stay.
     ///
     /// MIX-MINUS makes output n the return of input n and keeps the user's levels; 1:1 and CLEAR end every return.
