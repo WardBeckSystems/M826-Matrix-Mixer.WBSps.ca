@@ -32,7 +32,9 @@
 .mtx-knob .wr-pan, .mtx-knob .wr-pan .wr-elma { width: 34px; height: 34px; }
 .mtx-presets { display: flex; flex-direction: column; gap: 3px; }
 .mtx-presets .wbs-key { font-size: 0.55rem; }
+/* the error's row is always there, empty without an error: an error must not move the rows over it */
 .mtx-error { flex: none; }
+.mtx-no-error { visibility: hidden; }
 /* a return's column: an input left out of the return is crossed through */
 .mtx-xp.left-out { background-image: linear-gradient(45deg, transparent 42%, rgba(255, 59, 47, 0.8) 42%, rgba(255, 59, 47, 0.8) 58%, transparent 58%); }
 .mtx-return .wbs-mod-grp { align-items: stretch; gap: 3px; }
