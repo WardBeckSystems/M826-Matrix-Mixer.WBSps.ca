@@ -8,8 +8,8 @@
 //! (matrix.rs). Built from the A566's engine (inputs read by wbs-rackio, outputs written as MXL flows, the settings in a
 //! JSON (JavaScript Object Notation) file beside the log), the COMS matrix's gains and the M423K's delay.
 //!
-//! Files: matrix.rs (the mix), returns.rs (what a mix-minus return hears), worker.rs (the thread), store.rs
-//! (matrix.json), plugin.rs (the host: route, signal path, parameters).
+//! Files: matrix.rs (the mix), returns.rs (what a mix-minus return hears), worker.rs (the audio thread), clerk.rs
+//! (what the opener thread does for it), store.rs (matrix.json), plugin.rs (the host: route, signal path, parameters).
 //!
 //! Mix-minus returns (XTM (Ward-Beck XTM console) issue WardBeckSystems/XTM.WBSps.ca#297): an output paired with a
 //! listener's input hears every input except those that carry the listener's own audio (looked for on the whole signal
@@ -45,6 +45,7 @@
 //! assert_eq!(mixed[2][0][479], 0.75); // output 3 has both
 //! ```
 
+mod clerk;
 mod matrix;
 mod plugin;
 mod returns;
@@ -58,7 +59,7 @@ use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use wbs_mxl::MxlFlow;
-use wbs_rackio::lock;
+use wbs_rackio::{lock, MAXIMUM_CHANNELS};
 
 /// The most channels of an output. Why: a 16-channel feed (a 7.1.4 + spares) is the widest a press feed needs.
 pub const MOST_OUTPUT_CHANNELS: usize = 16;
@@ -111,9 +112,10 @@ pub(crate) struct Rack {
 impl Rack {
     /// Nothing routed, outputs stereo and named MATRIX OUT n. Why: the rack's start before matrix.json.
     fn new() -> Rack {
+        // The meters have their room from the start: the audio thread holds the peaks and allocates nothing.
         Rack {
-            inputs: vec![Input::default(); INPUTS],
-            outputs: (0..OUTPUTS).map(|output| Output { name: format!("MTX {}", output + 1), channels: 2, peak: Vec::new(), flow: None }).collect(),
+            inputs: (0..INPUTS).map(|_| Input { peak: Vec::with_capacity(MAXIMUM_CHANNELS), ..Input::default() }).collect(),
+            outputs: (0..OUTPUTS).map(|output| Output { name: format!("MTX {}", output + 1), channels: 2, peak: Vec::with_capacity(MOST_OUTPUT_CHANNELS), flow: None }).collect(),
             matrix: Matrix::new(),
             error: String::new(),
             pairings: [None; OUTPUTS],
@@ -275,7 +277,9 @@ pub(crate) fn apply(rack: &mut Rack, body: &Map<String, Value>) -> Result<(), St
             return Err("an output of the matrix cannot be its input (a loop)".into());
         }
         if rack.inputs[input].flow != flow {
-            rack.inputs[input] = Input { flow: flow.to_string(), ..Input::default() };
+            let mut peak = std::mem::take(&mut rack.inputs[input].peak);
+            peak.clear(); // it keeps its room
+            rack.inputs[input] = Input { flow: flow.to_string(), peak, ..Input::default() };
             // out of every return until its path is read: the new flow may carry a listener's own audio
             rack.paths[input] = None;
             rack.opened[input] = false;

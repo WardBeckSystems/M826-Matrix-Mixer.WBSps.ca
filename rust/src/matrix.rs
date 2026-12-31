@@ -32,6 +32,16 @@ pub const RAMP: usize = 480;
 /// The ring of each input channel, samples (a power of two over 1 second + a block). Why: the longest DELAY reads it.
 /// Kept as f32 (the flows' own sample type): 256 kibibytes a channel, 8 mebibytes for sixteen stereo inputs.
 const RING: usize = 1 << 16;
+/// Keeps a position in the ring.
+const MASK: usize = RING - 1;
+
+/// The rings of one input, one for each channel.
+pub(crate) type Rings = Vec<Vec<f32>>;
+
+/// Makes silent rings for an input of `width` channels.
+pub(crate) fn new_rings(width: usize) -> Rings {
+    vec![vec![0.0; RING]; width]
+}
 
 /// One crosspoint as set: ON, LEVEL (decibels), DELAY (milliseconds).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -71,6 +81,61 @@ struct Live {
     started: bool,
 }
 
+impl Live {
+    /// Goes to what is set: a new gain starts a ramp, a new delay a cross-fade.
+    fn follow(&mut self, set: &Crosspoint) {
+        let (target, delay) = (set.gain(), set.samples());
+        if !self.started {
+            *self = Live { gain: target, target, delay, old_delay: delay, started: true, ..Live::default() };
+        }
+        if target != self.target {
+            self.target = target;
+            self.ramp_left = RAMP;
+            self.step = (target - self.gain) / RAMP as f64;
+        }
+        if delay != self.delay {
+            self.old_delay = self.delay;
+            self.delay = delay;
+            self.fade_left = RAMP;
+        }
+    }
+
+    /// Runs the ramp and the cross-fade over `frame_count` frames with no audio.
+    fn pass_by(&mut self, frame_count: usize) {
+        let ramped = frame_count.min(self.ramp_left);
+        self.ramp_left -= ramped;
+        self.gain = if self.ramp_left == 0 { self.target } else { self.gain + self.step * ramped as f64 };
+        self.fade_left -= frame_count.min(self.fade_left);
+    }
+
+    /// Adds `frame_count` frames of the input in `rings`, from `write_position`, onto the output `destination`.
+    fn add(&mut self, rings: &[Vec<f32>], write_position: usize, destination: &mut [Vec<f64>], frame_count: usize) {
+        let (input_channels, output_channels) = (rings.len(), destination.len());
+        for frame in 0..frame_count {
+            if self.ramp_left > 0 {
+                self.ramp_left -= 1;
+                self.gain = if self.ramp_left == 0 { self.target } else { self.gain + self.step };
+            }
+            let old_share = self.fade_left as f64 / RAMP as f64;
+            self.fade_left = self.fade_left.saturating_sub(1);
+            let position = write_position + frame + RING;
+            let read = |channel: &[f32]| {
+                let new = f64::from(channel[(position - self.delay) & MASK]);
+                if old_share > 0.0 { old_share * f64::from(channel[(position - self.old_delay) & MASK]) + (1.0 - old_share) * new } else { new }
+            };
+            if input_channels >= output_channels {
+                for (input_channel, channel) in rings.iter().enumerate() {
+                    destination[input_channel % output_channels][frame] += self.gain * read(channel);
+                }
+            } else {
+                for (output_channel, samples) in destination.iter_mut().enumerate() {
+                    samples[frame] += self.gain * read(&rings[output_channel % input_channels]);
+                }
+            }
+        }
+    }
+}
+
 /// The matrix: the crosspoints, their ramps and each input's rings.
 pub struct Matrix {
     /// The crosspoints, `crosspoints[input][output]` from 0. Set one at any time: the next block goes to it with no click.
@@ -79,7 +144,11 @@ pub struct Matrix {
     /// of each crosspoint and never changes them; its ON keys do not count. None: an output as the ON keys say.
     pub returns: [Option<[bool; INPUTS]>; OUTPUTS],
     live: Vec<Live>,
-    rings: Vec<Vec<Vec<f32>>>,
+    rings: Vec<Rings>,
+    /// The rings that the opener thread made for a flow of another width.
+    ready: [Option<Rings>; INPUTS],
+    /// The rings that such a flow replaced, for the opener thread to free.
+    used: [Option<Rings>; INPUTS],
     write_position: usize,
 }
 
@@ -92,7 +161,7 @@ impl Default for Matrix {
 impl Matrix {
     /// Every crosspoint off. Why: lib.rs makes the one matrix of the rack with it.
     pub fn new() -> Matrix {
-        Matrix { crosspoints: [[Crosspoint::OFF; OUTPUTS]; INPUTS], returns: [None; OUTPUTS], live: vec![Live::default(); INPUTS * OUTPUTS], rings: vec![Vec::new(); INPUTS], write_position: 0 }
+        Matrix { crosspoints: [[Crosspoint::OFF; OUTPUTS]; INPUTS], returns: [None; OUTPUTS], live: vec![Live::default(); INPUTS * OUTPUTS], rings: vec![Vec::new(); INPUTS], ready: Default::default(), used: Default::default(), write_position: 0 }
     }
 
     /// Sets a preset: "mixminus", "diagonal" (1:1) or "clear". Why: the PRESET keys; the delays stay.
@@ -127,85 +196,88 @@ impl Matrix {
     /// Mixes one block of `frame_count` frames: `inputs[input]` the channels of that input (empty: no input),
     /// `output_widths[output]` the number of channels of that output. Gives each output's channels.
     ///
-    /// Why: the worker calls it for each block; the tests call it with made-up blocks.
+    /// Why: the tests and the users of the crate call it with made-up blocks. The worker calls `process_into`.
     pub fn process(&mut self, inputs: &[Vec<Vec<f64>>], output_widths: &[usize], frame_count: usize) -> Vec<Vec<Vec<f64>>> {
         let mut mixed: Vec<Vec<Vec<f64>>> = output_widths.iter().map(|&width| vec![vec![0.0; frame_count]; width.max(1)]).collect();
-        let mask = RING - 1;
-        // Each input into its rings (a ring per channel, made when the width changes).
-        for (input, channels) in inputs.iter().enumerate().take(INPUTS) {
-            if channels.is_empty() {
-                continue;
-            }
-            if self.rings[input].len() != channels.len() {
-                self.rings[input] = vec![vec![0.0; RING]; channels.len()];
-            }
-            for (ring, channel) in self.rings[input].iter_mut().zip(channels) {
-                for frame in 0..frame_count {
-                    ring[(self.write_position + frame) & mask] = channel.get(frame).copied().unwrap_or(0.0) as f32;
-                }
+        let arrived: [Option<&[Vec<f64>]>; INPUTS] = std::array::from_fn(|input| inputs.get(input).filter(|channels| !channels.is_empty()).map(Vec::as_slice));
+        let mut outputs: Vec<&mut [Vec<f64>]> = mixed.iter_mut().map(Vec::as_mut_slice).collect();
+        self.process_into(&arrived, &mut outputs, frame_count);
+        mixed
+    }
+
+    /// Mixes one block of `frame_count` frames like `process`, and adds it onto the silent channels of `outputs`. An input
+    /// is None when it has no flow, and has no channels while its flow is opened again: it is silent then, and its delays
+    /// play on. It allocates only the ring of an input whose width changed with no ring made ready (`make_ready`).
+    ///
+    /// Why: the audio thread keeps its buffers (WardBeckSystems/WBSps.ca-Site-building-tools#64).
+    pub(crate) fn process_into<Sample: Copy + Into<f64>>(&mut self, inputs: &[Option<&[Vec<Sample>]>; INPUTS], outputs: &mut [&mut [Vec<f64>]], frame_count: usize) {
+        for (input, channels) in inputs.iter().enumerate() {
+            if let Some(channels) = channels {
+                self.store(input, channels, frame_count);
             }
         }
-        for input in 0..INPUTS {
-            let input_channels = if inputs.get(input).is_some_and(|channels| !channels.is_empty()) { self.rings[input].len() } else { 0 };
-            for (output, destination) in mixed.iter_mut().enumerate().take(OUTPUTS) {
+        for (input, channels) in inputs.iter().enumerate() {
+            let has_audio = channels.is_some() && !self.rings[input].is_empty();
+            for (output, destination) in outputs.iter_mut().enumerate().take(OUTPUTS) {
                 let set = self.effective(input, output);
                 let live = &mut self.live[input * OUTPUTS + output];
-                let (target, delay) = (set.gain(), set.samples());
-                if !live.started {
-                    *live = Live { gain: target, target, delay, old_delay: delay, started: true, ..Live::default() };
-                }
-                if target != live.target {
-                    live.target = target;
-                    live.ramp_left = RAMP;
-                    live.step = (target - live.gain) / RAMP as f64;
-                }
-                if delay != live.delay {
-                    live.old_delay = live.delay;
-                    live.delay = delay;
-                    live.fade_left = RAMP;
-                }
-                if input_channels == 0 {
+                live.follow(&set);
+                if !has_audio {
                     // No input: the ramps still run (so a source coming back starts where it should).
-                    let ramped = frame_count.min(live.ramp_left);
-                    live.ramp_left -= ramped;
-                    live.gain = if live.ramp_left == 0 { live.target } else { live.gain + live.step * ramped as f64 };
+                    live.pass_by(frame_count);
+                } else if live.gain == 0.0 && live.target == 0.0 {
                     live.fade_left -= frame_count.min(live.fade_left);
-                    continue;
-                }
-                if live.gain == 0.0 && live.target == 0.0 {
-                    live.fade_left -= frame_count.min(live.fade_left);
-                    continue;
-                }
-                let output_channels = destination.len();
-                let ring = &self.rings[input];
-                for frame in 0..frame_count {
-                    if live.ramp_left > 0 {
-                        live.ramp_left -= 1;
-                        live.gain = if live.ramp_left == 0 { live.target } else { live.gain + live.step };
-                    }
-                    let old_share = live.fade_left as f64 / RAMP as f64;
-                    if live.fade_left > 0 {
-                        live.fade_left -= 1;
-                    }
-                    let position = self.write_position + frame + RING;
-                    let read = |channel: &Vec<f32>| {
-                        let new = f64::from(channel[(position - live.delay) & mask]);
-                        if old_share > 0.0 { old_share * f64::from(channel[(position - live.old_delay) & mask]) + (1.0 - old_share) * new } else { new }
-                    };
-                    if input_channels >= output_channels {
-                        for (input_channel, channel) in ring.iter().enumerate() {
-                            destination[input_channel % output_channels][frame] += live.gain * read(channel);
-                        }
-                    } else {
-                        for (output_channel, samples) in destination.iter_mut().enumerate() {
-                            samples[frame] += live.gain * read(&ring[output_channel % input_channels]);
-                        }
-                    }
+                } else {
+                    live.add(&self.rings[input], self.write_position, destination, frame_count);
                 }
             }
         }
-        self.write_position = (self.write_position + frame_count) & mask;
-        mixed
+        self.write_position = (self.write_position + frame_count) & MASK;
+    }
+
+    /// Puts a block of input `input` into its rings, one for each channel, with silence where the block has none.
+    fn store<Sample: Copy + Into<f64>>(&mut self, input: usize, channels: &[Vec<Sample>], frame_count: usize) {
+        if !channels.is_empty() {
+            self.take_ready(input, channels.len());
+        }
+        for (channel_number, ring) in self.rings[input].iter_mut().enumerate() {
+            let channel = channels.get(channel_number);
+            for frame in 0..frame_count {
+                ring[(self.write_position + frame) & MASK] = channel.and_then(|samples| samples.get(frame)).map_or(0.0, |sample| (*sample).into() as f32);
+            }
+        }
+    }
+
+    /// Gives the rings of input `input` the width `width`: those that were made ready, else new ones. A ring of that width
+    /// stays, with its audio.
+    fn take_ready(&mut self, input: usize, width: usize) {
+        if self.rings[input].len() == width {
+            return;
+        }
+        let ready = self.ready[input].take().filter(|rings| rings.len() == width).unwrap_or_else(|| new_rings(width));
+        self.used[input] = Some(std::mem::replace(&mut self.rings[input], ready));
+    }
+
+    /// Tells if input `input` needs rings made ready before a flow of `width` channels plays.
+    pub(crate) fn needs_rings(&self, input: usize, width: usize) -> bool {
+        self.rings[input].len() != width && self.ready[input].as_ref().is_none_or(|rings| rings.len() != width)
+    }
+
+    /// Makes `rings` (`new_rings`) ready for input `input`, and gives the ones that they replace.
+    ///
+    /// Why: the opener thread makes and frees the rings, 256 kibibytes a channel, so that the audio thread does not.
+    pub(crate) fn make_ready(&mut self, input: usize, rings: Rings) -> Option<Rings> {
+        self.ready[input].replace(rings)
+    }
+
+    /// Tells if rings wait for the opener thread to free them.
+    pub(crate) fn has_used_rings(&self) -> bool {
+        self.used.iter().any(Option::is_some)
+    }
+
+    /// Gives the rings that are no longer used, for the opener thread to free.
+    pub(crate) fn used_rings(&mut self) -> [Option<Rings>; INPUTS] {
+        std::mem::take(&mut self.used)
     }
 }
 
@@ -313,5 +385,35 @@ mod tests {
         let mixed = matrix.process(&inputs, &output_widths, 8);
         assert_eq!(mixed[0][0][3], 0.75);
         assert!((mixed[1][0][3] - 0.3).abs() < 1e-7 && (mixed[1][1][3] - 0.3).abs() < 1e-7, "a mono input feeds both sides");
+    }
+    #[test]
+    fn the_delays_play_on_while_a_flow_opens_again() {
+        let mut matrix = Matrix::new();
+        matrix.crosspoints[0][0] = Crosspoint { on: true, decibels: 0.0, milliseconds: 10.0 };
+        let mut pass = |block: Option<&[Vec<f32>]>| {
+            let (mut inputs, mut output) = ([None; INPUTS], vec![vec![0.0; 480]]);
+            inputs[0] = block;
+            matrix.process_into(&inputs, &mut [&mut output], 480);
+            (output[0][0], output[0][479])
+        };
+        assert_eq!(pass(Some(&[vec![0.5; 480]])), (0.0, 0.0));
+        assert_eq!(pass(Some(&[])), (0.5, 0.5), "the block of 10 milliseconds ago, while the flow opens");
+        assert_eq!(pass(Some(&[])), (0.0, 0.0), "then silence");
+        pass(Some(&[vec![0.5; 480]]));
+        assert_eq!(pass(None), (0.0, 0.0), "an input with no flow has no delays");
+    }
+
+    #[test]
+    fn the_rings_that_were_made_ready_are_taken_and_the_old_ones_are_given_back() {
+        let mut matrix = Matrix::new();
+        assert!(matrix.needs_rings(0, 2));
+        assert!(matrix.make_ready(0, new_rings(2)).is_none());
+        assert!(!matrix.needs_rings(0, 2) && matrix.needs_rings(0, 3));
+        let (mut inputs, block) = ([None; INPUTS], vec![vec![0.5f32; 480]; 2]);
+        inputs[0] = Some(&block[..]);
+        matrix.process_into(&inputs, &mut [], 480);
+        assert_eq!(matrix.rings[0].len(), 2);
+        assert!(matrix.has_used_rings() && matrix.ready[0].is_none());
+        assert!(matrix.used_rings()[0].is_some() && !matrix.has_used_rings());
     }
 }
