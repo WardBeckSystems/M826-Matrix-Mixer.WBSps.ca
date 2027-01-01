@@ -29,6 +29,7 @@ import { openDotMenu, dotMenuOpenFrom, closeDotMenu, type DotChoice } from '../.
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 import { ELMA_GAIN } from '../../src/modules/elma-knob';
 import { racks } from '../../src/audio/engine/racks';
+import { heldPick, pickWindow } from '../../src/modules/flow-options';
 import { matrix, INPUTS, OUTPUTS, OFF_DECIBELS, TOP_DECIBELS, LONGEST_DELAY_MILLISECONDS, type Crosspoint, type MatrixPost } from './matrix';
 import './matrix.css';
 import { escapeMarkup } from '../../src/core/escape-markup';
@@ -68,7 +69,8 @@ const bar = (key: string): string => `<i class="mtx-bar" data-mtx-bar="${key}"><
 function inputsHtml(from: number): string {
   const lines = Array.from({ length: 8 }, (_, line) => {
     const input = matrix.state.inputs[from - 1 + line]!;
-    const name = !matrix.online ? 'NO TAP' : input.flow ? (input.label || input.flow) : `IN ${input.n}`;
+    // A flow that is gone stays picked: its name and GONE, never its id (src/modules/flow-options.ts, XTM (Ward-Beck XTM console) issue 444).
+    const name = !matrix.online ? 'NO TAP' : input.flow ? pickWindow(input.flow, input.label, SCREEN_CHARACTERS, 1).text : `IN ${input.n}`;
     return `<div class="mtx-line"><span class="mtx-num">${input.n}</span>
       <span class="mtx-screen" data-mtx-in="${input.n}" role="button" tabindex="0" title="${escapeMarkup(input.flow ? `IN ${input.n}: ${input.flow}${input.channels ? `, ${input.channels} ch` : ''}; click to pick` : `IN ${input.n}: click to pick a flow`)}">${dotName(name, SCREEN_CHARACTERS, '', input.flow ? 'green' : 'red')}</span>
       ${bar(`i${input.n}`)}</div>`;
@@ -158,6 +160,7 @@ export class MatrixView {
   /** Connects the view to the state and sets the handlers. Why: the XTM calls it once. */
   build(): this {
     matrix.onChange(() => this.render());
+    racks.onChange(() => this.render()); // a flow that goes or returns: GONE, or its name again
     matrix.onLevels(() => this.levels());
     matrix.watch(this.element);
     racks.watch(this.element); // The input lists need the MXL flows.
@@ -259,7 +262,9 @@ export class MatrixView {
       const choices: DotChoice[] = [{ value: '', label: `IN ${input} NONE` }, ...racks.flows
         .filter((flow) => !flow.id.startsWith('wbs-matrix-out') && flow.rate === 48000)
         .map((flow) => ({ value: flow.id, label: `${flow.label || flow.id} (${flow.channels})`, title: flow.id }))];
-      this.menu(event, inputScreen, choices, matrix.state.inputs[input - 1]!.flow, (flow) => matrix.set({ in: input, flow }), `IN ${input} input`);
+      // the list has only 48 kHz flows: a pick that it hides stays in it, and is GONE only when the Tap has it no more
+      const now = matrix.state.inputs[input - 1]!;
+      this.menu(event, inputScreen, heldPick('matrix-mixer', choices, now.flow, now.label), now.flow, (flow) => matrix.set({ in: input, flow }), `IN ${input} input`);
       return;
     }
     const nameScreen = at('[data-mtx-name]');
